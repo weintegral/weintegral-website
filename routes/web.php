@@ -109,6 +109,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('approved')->group(function () {
         Route::view('/dashboard', 'dashboard.index')->name('dashboard');
+        Route::view('/profile', 'profile.show')->name('profile');
 
         // Admin dashboard: Platform Admins only. Pages use layout/admin.blade.php.
         Route::middleware('platform-admin')->prefix('dashboard')->name('admin.')->group(function () {
