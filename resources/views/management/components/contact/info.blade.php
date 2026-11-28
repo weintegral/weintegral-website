@@ -39,13 +39,6 @@
                         <p>{!!$executiveOfficeAddress!!}</p>
                     </div>
                 </div>
-                <div class="col-lg-12">
-                    <div class="info-box mb-4">
-                        <i class="bx bx-map"></i>
-                        <h3>Overseas Office</h3>
-                        <p>{!!$overseasOfficeAddress!!}</p>
-                    </div>
-                </div>
             </div>
 
             <div class="col-lg-6">
