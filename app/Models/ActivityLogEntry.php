@@ -27,6 +27,15 @@ class ActivityLogEntry extends Model
         'created_at' => 'datetime',
     ];
 
+    /**
+     * Whether a system actor (such as an artisan command) made this entry,
+     * rather than a User.
+     */
+    public function bySystem(): bool
+    {
+        return $this->actor_id === null;
+    }
+
     protected static function booted(): void
     {
         static::updating(fn () => throw new LogicException('Activity log entries are append-only.'));
@@ -34,20 +43,22 @@ class ActivityLogEntry extends Model
     }
 
     /**
-     * Append one entry. The subject is any model (User, Role, Permission); its
-     * type is the singular table name and its name is snapshotted from `name`,
-     * or `key` for models without a name, unless $subjectName is given.
+     * Append one entry. The actor is the User who made the change, or a
+     * system actor's name (such as "artisan") with no actor id. The subject
+     * is any model (User, Role, Permission); its type is the singular table
+     * name and its name is snapshotted from `name`, or `key` for models
+     * without a name, unless $subjectName is given.
      */
     public static function record(
-        User $actor,
+        User|string $actor,
         ActivityAction $action,
         Model $subject,
         array $details = [],
         ?string $subjectName = null,
     ): self {
         return static::create([
-            'actor_id' => $actor->getKey(),
-            'actor_name' => $actor->name,
+            'actor_id' => $actor instanceof User ? $actor->getKey() : null,
+            'actor_name' => $actor instanceof User ? $actor->name : $actor,
             'action' => $action,
             'subject_type' => Str::singular($subject->getTable()),
             'subject_id' => $subject->getKey(),

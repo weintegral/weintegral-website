@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Exceptions\AccessChangeRefused;
 use App\Models\User;
 use App\Services\AccessControl;
 use Illuminate\Console\Command;
@@ -11,15 +12,19 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 /**
- * Makes an account a Platform Admin. Run once on a fresh deploy to create the first one.
+ * Makes a User a Platform Admin. Run once on a fresh deploy to create the first one.
  */
 class MakePlatformAdmin extends Command
 {
     protected $signature = 'platform-admin:make
-                            {email : Email of the account to make a Platform Admin}
-                            {--create : Create the account if no account has this email}';
+                            {email : Email of the User to make a Platform Admin}
+                            {--create : Create the User if no User has this email}
+                            {--force : Also approve a Rejected or Deactivated User}';
 
-    protected $description = 'Make an account an Approved, verified Platform Admin';
+    protected $description = 'Make a User an Approved, verified Platform Admin';
+
+    /** The actor name written to the activity log for this command. */
+    public const ACTOR = 'artisan';
 
     public function handle(AccessControl $access): int
     {
@@ -27,27 +32,33 @@ class MakePlatformAdmin extends Command
         $user = User::where('email', $email)->first();
 
         if (! $user && ! $this->option('create')) {
-            $this->error("No account exists for {$email}. Check the address, or pass --create to create it.");
+            $this->error("No User exists for {$email}. Check the address, or pass --create to create them.");
 
             return self::FAILURE;
         }
 
         if (! $user) {
-            $user = $this->createAccount($email);
+            $user = $this->createUser($email);
 
             if (! $user) {
                 return self::FAILURE;
             }
         }
 
-        $access->bootstrapPlatformAdmin($user);
+        try {
+            $access->bootstrapPlatformAdmin($user, self::ACTOR, (bool) $this->option('force'));
+        } catch (AccessChangeRefused $refused) {
+            $this->error($refused->getMessage());
+
+            return self::FAILURE;
+        }
 
         $this->info("{$email} is now a Platform Admin.");
 
         return self::SUCCESS;
     }
 
-    private function createAccount(string $email): ?User
+    private function createUser(string $email): ?User
     {
         $input = [
             'email' => $email,

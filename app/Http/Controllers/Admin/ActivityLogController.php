@@ -36,6 +36,7 @@ class ActivityLogController extends Controller
             'entries' => $entries->through(fn (ActivityLogEntry $entry) => [
                 'when' => $entry->created_at,
                 'actor' => $entry->actor_name,
+                'by_system' => $entry->bySystem(),
                 'action' => $this->actionLabel($entry->getRawOriginal('action')),
                 'subject_type' => Str::headline($entry->subject_type),
                 'subject' => $entry->subject_name,

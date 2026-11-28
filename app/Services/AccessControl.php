@@ -432,19 +432,38 @@ class AccessControl
     }
 
     /**
-     * Bootstrap path for the first Platform Admin: the account is made
-     * Approved and verified and given the Platform Admin flag, whatever
-     * state it was in. Used only by the platform-admin:make command.
+     * Bootstrap path for the first Platform Admin: the User is made Approved
+     * and verified and given the Platform Admin flag. A Rejected or
+     * Deactivated User is refused unless $force is given, since that
+     * overrides a Platform Admin's decision. Writes one activity log entry
+     * with $actor (a system actor name) as the actor. Used only by the
+     * platform-admin:make command.
      */
-    public function bootstrapPlatformAdmin(User $user): void
+    public function bootstrapPlatformAdmin(User $user, string $actor, bool $force = false): void
     {
-        if (! $user->hasVerifiedEmail()) {
-            $user->email_verified_at = now();
+        $from = $user->status;
+
+        if (! $force && in_array($from, [AccountStatus::Rejected, AccountStatus::Deactivated], true)) {
+            throw new AccessChangeRefused("{$user->email} is {$from->value}. Pass --force to make them a Platform Admin anyway.");
         }
 
-        $user->status = AccountStatus::Approved;
-        $user->is_platform_admin = true;
-        $user->save();
+        if ($user->is_platform_admin && $from === AccountStatus::Approved && $user->hasVerifiedEmail()) {
+            return;
+        }
+
+        DB::transaction(function () use ($user, $actor, $from) {
+            if (! $user->hasVerifiedEmail()) {
+                $user->email_verified_at = now();
+            }
+
+            $user->status = AccountStatus::Approved;
+            $user->is_platform_admin = true;
+            $user->save();
+
+            ActivityLogEntry::record($actor, ActivityAction::PlatformAdminGranted, $user, $from === AccountStatus::Approved ? [] : [
+                'status' => ['from' => $from?->value ?? 'unverified', 'to' => AccountStatus::Approved->value],
+            ]);
+        });
     }
 
     /**

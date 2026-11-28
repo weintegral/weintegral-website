@@ -40,7 +40,12 @@
                             <td class="whitespace-nowrap px-5 py-4 text-muted-foreground">
                                 <time datetime="{{ $entry['when']->toIso8601String() }}">{{ $entry['when']->format('Y-m-d H:i') }}</time>
                             </td>
-                            <td class="px-5 py-4">{{ $entry['actor'] }}</td>
+                            <td class="px-5 py-4">
+                                {{ $entry['actor'] }}
+                                @if($entry['by_system'])
+                                    <span class="text-muted-foreground">(system)</span>
+                                @endif
+                            </td>
                             <td class="px-5 py-4 font-medium text-foreground">{{ $entry['action'] }}</td>
                             <td class="px-5 py-4">
                                 <span class="text-muted-foreground">{{ $entry['subject_type'] }}</span>
