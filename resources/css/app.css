@@ -1,0 +1,353 @@
+/*
+ * WeIntegral design system (see DESIGN.md).
+ * Warm paper neutrals, one sage accent, Newsreader display + Inter body,
+ * flat 1px borders, 8px corners. Tailwind v4 + shadcn/ui token names.
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@source "../views/**/*.blade.php";
+@source "../js/**/*.{ts,tsx}";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- 1. Brand primitives (source of truth) ---------- */
+:root {
+    --da-page-bg: #f7f6f5;
+    --da-surface: #ffffff;
+    --da-surface-muted: #f0eeec;
+    --da-soft-bg: #fafaf8;
+    --da-warm-hover: #e8e5e2;
+    --da-warm-active: #ddd9d5;
+
+    --da-border: #e4e0dd;
+    --da-border-light: #e5e2df;
+    --da-input-border: #d9d9d9;
+    --da-warm-border: #c7c0ba;
+    --da-warm-border-hover: #b8b0aa;
+
+    --da-text-primary: #292c33;
+    --da-text-secondary: #7e7872;
+    --da-text-tertiary: #928c86;
+    --da-ink: #3a3f4b;
+    /* AA-safe readable greys (reference secondary/tertiary fail 4.5:1). */
+    --da-text-muted: #67615b;
+    --da-text-placeholder: #77716b;
+
+    --da-sage: #487265;
+    --da-sage-hover: #3d6155;
+    --da-sage-deep: #2f4d44;
+    --da-sage-tint: rgba(72, 114, 101, 0.1);
+    --da-brand: #8e9c77;
+    --da-olive: #677541;
+    --da-lime-accent: #deecc7;
+    --da-on-sage: #eeedea;
+    --da-code-bg: #0d1117;
+
+    /* ---------- 2. Semantic (shadcn) ---------- */
+    --background: var(--da-page-bg);
+    --foreground: var(--da-text-primary);
+    --card: var(--da-surface);
+    --card-foreground: var(--da-text-primary);
+    --popover: var(--da-surface);
+    --popover-foreground: var(--da-text-primary);
+    --primary: var(--da-sage);
+    --primary-foreground: #ffffff;
+    --secondary: var(--da-surface-muted);
+    --secondary-foreground: var(--da-text-primary);
+    --muted: var(--da-surface-muted);
+    --muted-foreground: var(--da-text-muted);
+    --accent: var(--da-surface-muted);
+    --accent-foreground: var(--da-text-primary);
+    --destructive: #c8372d;
+    --border: var(--da-border);
+    --input: var(--da-input-border);
+    --ring: var(--da-sage);
+    --radius: 0.5rem;
+}
+
+.dark {
+    --da-page-bg: #0a0a0a;
+    --da-surface: #141414;
+    --da-surface-muted: #252525;
+    --da-soft-bg: #1a1a1a;
+    --da-warm-hover: #2a2a2a;
+    --da-border: #2a2a2a;
+    --da-border-light: #333333;
+    --da-input-border: #333333;
+    --da-text-primary: #e5e5e5;
+    --da-text-secondary: #a3a3a3;
+    --da-text-tertiary: #737373;
+    --da-text-muted: #a3a3a3;
+    --da-ink: #d4d4d4;
+    color-scheme: dark;
+}
+
+/* ---------- 3. Tailwind theme ---------- */
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-page: var(--da-page-bg);
+    --color-surface: var(--da-surface);
+    --color-soft: var(--da-soft-bg);
+    --color-warm-hover: var(--da-warm-hover);
+    --color-warm-active: var(--da-warm-active);
+    --color-border-light: var(--da-border-light);
+    --color-warm-border: var(--da-warm-border);
+    --color-ink: var(--da-ink);
+    --color-sage: var(--da-sage);
+    --color-sage-hover: var(--da-sage-hover);
+    --color-sage-deep: var(--da-sage-deep);
+    --color-sage-tint: var(--da-sage-tint);
+    --color-brand: var(--da-brand);
+    --color-olive: var(--da-olive);
+    --color-lime: var(--da-lime-accent);
+    --color-on-sage: var(--da-on-sage);
+    --color-code: var(--da-code-bg);
+
+    --font-display: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 10px;
+    --radius-2xl: 16px;
+
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+    --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.12);
+    --shadow-lift: 0 1px 2px rgba(41, 44, 51, 0.04), 0 12px 32px -12px rgba(41, 44, 51, 0.14);
+
+    --animate-accordion-down: accordion-down 0.22s var(--ease-out-expo);
+    --animate-accordion-up: accordion-up 0.18s var(--ease-standard);
+
+    @keyframes accordion-down {
+        from {
+            height: 0;
+        }
+        to {
+            height: var(--radix-accordion-content-height);
+        }
+    }
+    @keyframes accordion-up {
+        from {
+            height: var(--radix-accordion-content-height);
+        }
+        to {
+            height: 0;
+        }
+    }
+}
+
+/* ---------- 4. Base ---------- */
+@layer base {
+    *,
+    ::before,
+    ::after {
+        border-color: var(--border);
+    }
+
+    html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 88px;
+        scrollbar-color: var(--da-warm-border) var(--da-page-bg);
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        @apply bg-background font-sans text-ink antialiased;
+        font-size: 16px;
+        line-height: 1.6;
+        caret-color: var(--da-sage);
+        text-rendering: optimizeLegibility;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        @apply font-display text-foreground;
+        font-weight: 500;
+        text-wrap: balance;
+        font-optical-sizing: auto;
+    }
+
+    p {
+        text-wrap: pretty;
+    }
+
+    ::selection {
+        background: var(--da-lime-accent);
+        color: var(--da-text-primary);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--da-sage);
+        outline-offset: 2px;
+    }
+
+    ::placeholder {
+        color: var(--da-text-placeholder);
+        opacity: 1;
+    }
+
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+        background: var(--da-page-bg);
+    }
+    ::-webkit-scrollbar-thumb {
+        background: var(--da-warm-border);
+        border: 2px solid var(--da-page-bg);
+        border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--da-warm-border-hover);
+    }
+
+    table,
+    .tabular {
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+/* ---------- 5. Typography utilities ---------- */
+@utility text-display {
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    font-weight: 500;
+}
+
+@utility text-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 1.5rem + 1.8vw, 2.75rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-weight: 500;
+}
+
+@utility text-section {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.375rem);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    font-weight: 500;
+}
+
+@utility text-card-title {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    font-weight: 500;
+}
+
+@utility text-lede {
+    font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+    line-height: 1.6;
+    color: var(--da-text-muted);
+}
+
+@utility container-site {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 0.5rem + 2.5vw, 2.5rem);
+}
+
+/* Prose for legal / long-form pages */
+@utility prose-site {
+    max-width: 68ch;
+    color: var(--da-ink);
+    & h2 {
+        font-size: 1.625rem;
+        letter-spacing: -0.02em;
+        margin: 2.5rem 0 0.75rem;
+    }
+    & h3 {
+        font-size: 1.25rem;
+        margin: 2rem 0 0.5rem;
+    }
+    & p,
+    & ul {
+        margin: 0 0 1rem;
+    }
+    & ul {
+        padding-left: 1.25rem;
+        list-style: disc;
+    }
+    & a {
+        color: var(--da-sage);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        text-decoration-color: rgba(72, 114, 101, 0.4);
+    }
+    & a:hover {
+        text-decoration-color: currentColor;
+    }
+}
+
+/* ---------- 6. Signature moment: agent pipeline ---------- */
+@keyframes pipe-flow {
+    to {
+        stroke-dashoffset: -16;
+    }
+}
+
+@keyframes pipe-pulse {
+    0%,
+    100% {
+        opacity: 0.25;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+@keyframes log-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+        filter: blur(2px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+        filter: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

@@ -1,39 +1,21 @@
 @extends('layout.main')
 
-@section('title', 'Resources')
+@section('title', 'Job portals')
 
 @section('content')
-    <main id="main">
-        @include('resources.jobPortals.breadcrumbs')
+    <x-page-header title="Job portals" lede="Job boards the recruiting team posts to and sources from." :crumbs="['Resources' => '/resources', 'Job portals' => null]"/>
 
-        <div class="container my-5">
-            <table id="vendor-table" class="display" style="width:100%">
-                <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Website</th>
-                </tr>
-                </thead>
-                <tbody>
-
-                @foreach ($jobPortals as $jobPortal)
-                    <tr>
-                        <td>{{$jobPortal['name']}}</td>
-                        <td><a target="_blank" href="{{$jobPortal['url']}}">Visit</a></td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
+    <section class="py-12 sm:py-16">
+        <div class="container-site">
+            <x-data-table
+                noun="portals"
+                search-label="Search job portals"
+                :columns="[
+                    ['key' => 'name', 'label' => 'Name', 'type' => 'strong'],
+                    ['key' => 'url', 'label' => 'Website', 'type' => 'link'],
+                ]"
+                :rows="collect($jobPortals)->map(fn ($p) => ['name' => $p['name'], 'url' => $p['url']])->all()"
+            />
         </div>
-    </main>
-@endsection
-
-@section('scripts')
-    <script>
-        $(document).ready(function () {
-            $('#vendor-table').DataTable({
-                "pageLength": 10
-            });
-        });
-    </script>
+    </section>
 @endsection

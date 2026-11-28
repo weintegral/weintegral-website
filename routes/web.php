@@ -40,6 +40,8 @@ Route::get('/privacy-policy', [AboutController::class, 'privacyPolicyAction'])->
 | Services We Provide
 |--------------------------------------------------------------------------
 */
+Route::get('/ai-agents', [ServiceController::class, 'aiAgentsAction'])->name('aiAgentsPage');
+
 Route::get('/app-development', [ServiceController::class, 'appDevelopmentAction'])->name('appDevelopmentPage');
 
 Route::get('/app-support', [ServiceController::class, 'appSupportAction'])->name('appSupportPage');

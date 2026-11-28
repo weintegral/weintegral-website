@@ -1,45 +1,22 @@
 @extends('layout.main')
 
-@section('title', 'Resources')
+@section('title', 'Vendors')
 
 @section('content')
-    <main id="main">
-        @include('resources.vendors.breadcrumbs')
+    <x-page-header title="Vendors" lede="Staffing vendors and their job pages, with approval status for the recruiting team." :crumbs="['Resources' => '/resources', 'Vendors' => null]"/>
 
-        <div class="container my-5">
-            <table id="vendor-table" class="display" style="width:100%">
-                <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Job Page</th>
-                    <th>Approved Vendor</th>
-                </tr>
-                </thead>
-                <tbody>
-
-                @foreach ($vendors as $vendor)
-                    <tr>
-                        <td>{{$vendor['name']}}</td>
-                        <td><a target="_blank" href="{{$vendor['url']}}">Visit</a></td>
-                        @if ($vendor['verified'] === true)
-                            <td><i class="bi bi-patch-check-fill text-success"></i></td>
-                        @else
-                            <td><i class="bi bi-patch-exclamation-fill text-danger"></i></td>
-                        @endif
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
+    <section class="py-12 sm:py-16">
+        <div class="container-site">
+            <x-data-table
+                noun="vendors"
+                search-label="Search vendors"
+                :columns="[
+                    ['key' => 'name', 'label' => 'Name', 'type' => 'strong'],
+                    ['key' => 'url', 'label' => 'Job page', 'type' => 'link'],
+                    ['key' => 'verified', 'label' => 'Approved vendor', 'type' => 'bool'],
+                ]"
+                :rows="collect($vendors)->map(fn ($v) => ['name' => $v['name'], 'url' => $v['url'], 'verified' => $v['verified'] === true])->all()"
+            />
         </div>
-    </main>
-@endsection
-
-@section('scripts')
-    <script>
-        $(document).ready(function () {
-            $('#vendor-table').DataTable({
-                "pageLength": 10
-            });
-        });
-    </script>
+    </section>
 @endsection

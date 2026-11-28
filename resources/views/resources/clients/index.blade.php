@@ -1,45 +1,21 @@
 @extends('layout.main')
 
-@section('title', 'Resources')
+@section('title', 'Client list')
 
 @section('content')
-    <main id="main">
-        @include('resources.clients.breadcrumbs')
+    <x-page-header title="Client list" lede="Companies the staffing team tracks, with a link to each careers page. Inclusion here does not mean a company is a WeIntegral client." :crumbs="['Resources' => '/resources', 'Client list' => null]"/>
 
-        <div class="container my-5">
-            <table id="vendor-table" class="display" style="width:100%">
-                <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Career Page</th>
-                    <th>State</th>
-                    <th>City</th>
-                    <th>Technologies Used</th>
-                </tr>
-                </thead>
-                <tbody>
-
-                @foreach ($clients as $client)
-                    <tr>
-                        <td>{{$client['name']}}</td>
-                        <td><a target="_blank" href="{{$client['url']}}">Visit</a></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
+    <section class="py-12 sm:py-16">
+        <div class="container-site">
+            <x-data-table
+                noun="companies"
+                search-label="Search companies"
+                :columns="[
+                    ['key' => 'name', 'label' => 'Name', 'type' => 'strong'],
+                    ['key' => 'url', 'label' => 'Careers page', 'type' => 'link'],
+                ]"
+                :rows="collect($clients)->map(fn ($c) => ['name' => $c['name'], 'url' => $c['url']])->all()"
+            />
         </div>
-    </main>
-@endsection
-
-@section('scripts')
-    <script>
-        $(document).ready(function () {
-            $('#vendor-table').DataTable({
-                "pageLength": 10
-            });
-        });
-    </script>
+    </section>
 @endsection
