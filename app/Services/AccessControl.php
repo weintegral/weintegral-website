@@ -3,7 +3,15 @@
 namespace App\Services;
 
 use App\Enums\AccountStatus;
+use App\Enums\ActivityAction;
+use App\Exceptions\AccessChangeRefused;
+use App\Models\ActivityLogEntry;
 use App\Models\User;
+use App\Notifications\SignupApproved;
+use App\Notifications\SignupAwaitingApproval;
+use App\Notifications\SignupRejected;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * The one module for access changes: Account lifecycle transitions and
@@ -23,6 +31,56 @@ class AccessControl
 
         $user->status = AccountStatus::Pending;
         $user->save();
+
+        Notification::send(
+            User::where('is_platform_admin', true)->get(),
+            new SignupAwaitingApproval($user),
+        );
+    }
+
+    /**
+     * Approve a Pending User: they can now reach the dashboard.
+     */
+    public function approve(User $actor, User $user): void
+    {
+        $this->transition($actor, $user, AccountStatus::Pending, AccountStatus::Approved, ActivityAction::UserApproved);
+
+        $user->notify(new SignupApproved);
+    }
+
+    /**
+     * Reject a Pending User: they never get access unless moved back to Pending.
+     */
+    public function reject(User $actor, User $user): void
+    {
+        $this->transition($actor, $user, AccountStatus::Pending, AccountStatus::Rejected, ActivityAction::UserRejected);
+
+        $user->notify(new SignupRejected);
+    }
+
+    /**
+     * Undo a rejection: the User waits for review again. No email is sent.
+     */
+    public function returnToPending(User $actor, User $user): void
+    {
+        $this->transition($actor, $user, AccountStatus::Rejected, AccountStatus::Pending, ActivityAction::UserReturnedToPending);
+    }
+
+    /**
+     * Move $user from $from to $to and write one activity log entry, atomically.
+     */
+    private function transition(User $actor, User $user, AccountStatus $from, AccountStatus $to, ActivityAction $action): void
+    {
+        if ($user->status !== $from) {
+            throw new AccessChangeRefused("{$user->name} is not {$from->value}, so this can't be done.");
+        }
+
+        DB::transaction(function () use ($actor, $user, $to, $action) {
+            $user->status = $to;
+            $user->save();
+
+            ActivityLogEntry::record($actor, $action, $user);
+        });
     }
 
     /**
