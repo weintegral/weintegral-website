@@ -111,30 +111,36 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/account-status', AccountStatusController::class)->name('account.status');
 
     Route::middleware('approved')->group(function () {
-        Route::view('/dashboard', 'dashboard.index')->name('dashboard');
+        // The profile is where 2FA is set up, so it stays outside `two-factor`.
         Route::view('/profile', 'profile.show')->name('profile');
 
-        // Admin dashboard: Platform Admins only. Pages use layout/admin.blade.php.
-        Route::middleware('platform-admin')->prefix('dashboard')->name('admin.')->group(function () {
-            Route::get('/signups', [SignupController::class, 'index'])->name('signups.index');
-            Route::get('/signups/{user}', [SignupController::class, 'show'])->name('signups.show');
-            Route::post('/signups/{user}/approve', [SignupController::class, 'approve'])->name('signups.approve');
-            Route::post('/signups/{user}/reject', [SignupController::class, 'reject'])->name('signups.reject');
-            Route::post('/signups/{user}/return-to-pending', [SignupController::class, 'returnToPending'])->name('signups.return');
+        // Users who must use 2FA (Platform Admins, holders of a Role that
+        // requires it) are sent to the profile until it is on.
+        Route::middleware('two-factor')->group(function () {
+            Route::view('/dashboard', 'dashboard.index')->name('dashboard');
 
-            Route::get('/users', [UserController::class, 'index'])->name('users.index');
-            Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
-            Route::post('/users/{user}/deactivate', [UserController::class, 'deactivate'])->name('users.deactivate');
-            Route::post('/users/{user}/reactivate', [UserController::class, 'reactivate'])->name('users.reactivate');
-            Route::post('/users/{user}/platform-admin', [UserController::class, 'grantPlatformAdmin'])->name('users.platform-admin.grant');
-            Route::put('/users/{user}/roles', [UserController::class, 'updateRoles'])->name('users.roles');
-            Route::delete('/users/{user}/platform-admin', [UserController::class, 'removePlatformAdmin'])->name('users.platform-admin.remove');
+            // Admin dashboard: Platform Admins only. Pages use layout/admin.blade.php.
+            Route::middleware('platform-admin')->prefix('dashboard')->name('admin.')->group(function () {
+                Route::get('/signups', [SignupController::class, 'index'])->name('signups.index');
+                Route::get('/signups/{user}', [SignupController::class, 'show'])->name('signups.show');
+                Route::post('/signups/{user}/approve', [SignupController::class, 'approve'])->name('signups.approve');
+                Route::post('/signups/{user}/reject', [SignupController::class, 'reject'])->name('signups.reject');
+                Route::post('/signups/{user}/return-to-pending', [SignupController::class, 'returnToPending'])->name('signups.return');
 
-            Route::resource('permissions', PermissionController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::resource('roles', RoleController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::put('/roles/{role}/permissions', [RoleController::class, 'updatePermissions'])->name('roles.permissions');
+                Route::get('/users', [UserController::class, 'index'])->name('users.index');
+                Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
+                Route::post('/users/{user}/deactivate', [UserController::class, 'deactivate'])->name('users.deactivate');
+                Route::post('/users/{user}/reactivate', [UserController::class, 'reactivate'])->name('users.reactivate');
+                Route::post('/users/{user}/platform-admin', [UserController::class, 'grantPlatformAdmin'])->name('users.platform-admin.grant');
+                Route::put('/users/{user}/roles', [UserController::class, 'updateRoles'])->name('users.roles');
+                Route::delete('/users/{user}/platform-admin', [UserController::class, 'removePlatformAdmin'])->name('users.platform-admin.remove');
 
-            Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity.index');
+                Route::resource('permissions', PermissionController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+                Route::resource('roles', RoleController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+                Route::put('/roles/{role}/permissions', [RoleController::class, 'updatePermissions'])->name('roles.permissions');
+
+                Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity.index');
+            });
         });
     });
 });

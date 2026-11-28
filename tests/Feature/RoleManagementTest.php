@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\EnablesTwoFactor;
 use Tests\TestCase;
 
 /**
@@ -15,12 +16,14 @@ use Tests\TestCase;
  */
 class RoleManagementTest extends TestCase
 {
+    use EnablesTwoFactor;
     use RefreshDatabase;
 
     private function platformAdmin(array $attributes = []): User
     {
         $admin = User::factory()->create($attributes);
         $admin->forceFill(['status' => 'approved', 'is_platform_admin' => true])->save();
+        $this->enableTwoFactor($admin);
 
         return $admin;
     }

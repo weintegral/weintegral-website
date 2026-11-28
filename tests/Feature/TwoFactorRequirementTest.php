@@ -4,31 +4,16 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Route;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 /**
  * Platform Admins must have two-factor authentication on before they reach
- * the admin area. The admin area here is a test-only route group that
- * carries the same `two-factor` middleware the real admin routes will.
+ * the admin dashboard or anything else in the signed-in area.
  */
 class TwoFactorRequirementTest extends TestCase
 {
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Route::middleware(['web', 'auth', 'verified', 'approved', 'two-factor'])->group(function () {
-            Route::get('/dashboard/test-admin-area', function () {
-                abort_unless(auth()->user()->is_platform_admin, 403);
-
-                return 'Admin area';
-            });
-        });
-    }
 
     private function user(bool $platformAdmin): User
     {
@@ -54,11 +39,26 @@ class TwoFactorRequirementTest extends TestCase
     {
         $admin = $this->user(platformAdmin: true);
 
-        $this->actingAs($admin)->get('/dashboard/test-admin-area')->assertRedirect('/profile');
+        $this->actingAs($admin)->get('/dashboard/users')->assertRedirect('/profile');
 
         $this->get('/profile')->assertOk()
             ->assertSee('Turn on two-factor authentication to continue.')
             ->assertSee('Turn on two-factor authentication');
+    }
+
+    public function test_every_admin_page_and_action_waits_for_two_factor(): void
+    {
+        $admin = $this->user(platformAdmin: true);
+        $other = User::factory()->create();
+        $this->actingAs($admin);
+
+        $this->get('/dashboard')->assertRedirect('/profile');
+        $this->get('/dashboard/signups')->assertRedirect('/profile');
+        $this->get('/dashboard/roles')->assertRedirect('/profile');
+        $this->get('/dashboard/permissions')->assertRedirect('/profile');
+        $this->get('/dashboard/activity')->assertRedirect('/profile');
+        $this->post("/dashboard/users/{$other->id}/platform-admin")->assertRedirect('/profile');
+        $this->assertFalse((bool) $other->fresh()->is_platform_admin);
     }
 
     public function test_a_platform_admin_who_has_not_confirmed_the_code_is_still_sent_to_set_it_up(): void
@@ -66,7 +66,7 @@ class TwoFactorRequirementTest extends TestCase
         $admin = $this->user(platformAdmin: true);
         $this->startTwoFactorSetup($admin);
 
-        $this->get('/dashboard/test-admin-area')->assertRedirect('/profile');
+        $this->get('/dashboard/users')->assertRedirect('/profile');
     }
 
     public function test_a_platform_admin_with_two_factor_reaches_the_admin_area(): void
@@ -75,13 +75,13 @@ class TwoFactorRequirementTest extends TestCase
         $this->startTwoFactorSetup($admin);
         $this->finishTwoFactorSetup($admin);
 
-        $this->get('/dashboard/test-admin-area')->assertOk()->assertSee('Admin area');
+        $this->get('/dashboard/users')->assertOk()->assertSee('Users');
     }
 
     public function test_after_setting_up_two_factor_the_profile_links_back_to_the_admin_page(): void
     {
         $admin = $this->user(platformAdmin: true);
-        $this->actingAs($admin)->get('/dashboard/test-admin-area');
+        $this->actingAs($admin)->get('/dashboard/users');
 
         $this->startTwoFactorSetup($admin);
         $this->get('/profile')->assertDontSee('Continue to where you were going');
@@ -91,9 +91,9 @@ class TwoFactorRequirementTest extends TestCase
         $this->get('/profile')->assertOk()
             ->assertSee($admin->fresh()->recoveryCodes()[0])
             ->assertSee('Continue to where you were going')
-            ->assertSee(url('/dashboard/test-admin-area'));
+            ->assertSee(url('/dashboard/users'));
 
-        $this->get('/dashboard/test-admin-area')->assertOk();
+        $this->get('/dashboard/users')->assertOk();
         $this->get('/profile')->assertDontSee('Continue to where you were going');
     }
 
@@ -101,7 +101,7 @@ class TwoFactorRequirementTest extends TestCase
     {
         $user = $this->user(platformAdmin: false);
 
-        $this->actingAs($user)->get('/dashboard/test-admin-area')->assertForbidden();
+        $this->actingAs($user)->get('/dashboard/users')->assertForbidden();
         $this->get('/dashboard')->assertOk();
     }
 
@@ -109,6 +109,6 @@ class TwoFactorRequirementTest extends TestCase
     {
         $admin = $this->user(platformAdmin: true);
 
-        $this->actingAs($admin)->getJson('/dashboard/test-admin-area')->assertForbidden();
+        $this->actingAs($admin)->getJson('/dashboard/users')->assertForbidden();
     }
 }

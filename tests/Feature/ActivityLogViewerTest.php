@@ -7,6 +7,7 @@ use App\Models\ActivityLogEntry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\EnablesTwoFactor;
 use Tests\TestCase;
 
 /**
@@ -15,6 +16,7 @@ use Tests\TestCase;
  */
 class ActivityLogViewerTest extends TestCase
 {
+    use EnablesTwoFactor;
     use RefreshDatabase;
 
     private function userIn(string $status, array $attributes = []): User
@@ -29,6 +31,7 @@ class ActivityLogViewerTest extends TestCase
     {
         $admin = $this->userIn('approved', $attributes);
         $admin->forceFill(['is_platform_admin' => true])->save();
+        $this->enableTwoFactor($admin);
 
         return $admin;
     }

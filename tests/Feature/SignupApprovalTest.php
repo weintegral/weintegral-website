@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\EnablesTwoFactor;
 use Tests\TestCase;
 
 /**
@@ -18,6 +19,7 @@ use Tests\TestCase;
  */
 class SignupApprovalTest extends TestCase
 {
+    use EnablesTwoFactor;
     use RefreshDatabase;
 
     private function userIn(?string $status, array $attributes = []): User
@@ -32,6 +34,7 @@ class SignupApprovalTest extends TestCase
     {
         $admin = $this->userIn('approved', $attributes);
         $admin->forceFill(['is_platform_admin' => true])->save();
+        $this->enableTwoFactor($admin);
 
         return $admin;
     }

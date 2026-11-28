@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\EnablesTwoFactor;
 use Tests\TestCase;
 
 /**
@@ -14,6 +15,7 @@ use Tests\TestCase;
  */
 class ManageUsersTest extends TestCase
 {
+    use EnablesTwoFactor;
     use RefreshDatabase;
 
     private function userIn(?string $status, array $attributes = []): User
@@ -28,6 +30,7 @@ class ManageUsersTest extends TestCase
     {
         $admin = $this->userIn('approved', $attributes);
         $admin->forceFill(['is_platform_admin' => true])->save();
+        $this->enableTwoFactor($admin);
 
         return $admin;
     }
@@ -145,6 +148,8 @@ class ManageUsersTest extends TestCase
 
         $this->actingAs($admin)->post("/dashboard/users/{$user->id}/platform-admin")
             ->assertRedirect("/dashboard/users/{$user->id}");
+        $this->resumeSessionOf($user)->get('/dashboard/users')->assertRedirect('/profile');
+        $this->enableTwoFactor($user);
         $this->resumeSessionOf($user)->get('/dashboard/users')->assertOk();
 
         $this->resumeSessionOf($admin)->delete("/dashboard/users/{$user->id}/platform-admin")

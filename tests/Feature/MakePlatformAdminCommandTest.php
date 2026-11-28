@@ -29,7 +29,8 @@ class MakePlatformAdminCommandTest extends TestCase
         $this->assertNotNull($user->fresh()->email_verified_at);
 
         $this->post('/login', ['email' => 'owner@example.com', 'password' => 'password']);
-        $this->get('/dashboard')->assertOk();
+        $this->get('/dashboard')->assertRedirect('/profile');
+        $this->get('/profile')->assertOk()->assertSee('Turn on two-factor authentication to continue.');
     }
 
     public function test_it_refuses_an_unknown_email_without_the_create_option(): void
@@ -58,7 +59,8 @@ class MakePlatformAdminCommandTest extends TestCase
 
         $this->post('/login', ['email' => 'owner@example.com', 'password' => 'a-long-owner-passphrase'])
             ->assertRedirect('/dashboard');
-        $this->get('/dashboard')->assertOk();
+        $this->get('/dashboard')->assertRedirect('/profile');
+        $this->get('/profile')->assertOk();
     }
 
     public function test_it_refuses_a_too_short_password_when_creating(): void

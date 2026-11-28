@@ -7,6 +7,7 @@ use App\Notifications\SignupApproved;
 use App\Notifications\UserRolesChanged;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Tests\Concerns\EnablesTwoFactor;
 use Tests\TestCase;
 
 /**
@@ -16,6 +17,7 @@ use Tests\TestCase;
  */
 class UserRoleAssignmentTest extends TestCase
 {
+    use EnablesTwoFactor;
     use RefreshDatabase;
 
     private User $admin;
@@ -27,6 +29,7 @@ class UserRoleAssignmentTest extends TestCase
         Notification::fake();
         $this->admin = $this->userIn('approved', ['name' => 'Ada Admin']);
         $this->admin->forceFill(['is_platform_admin' => true])->save();
+        $this->enableTwoFactor($this->admin);
     }
 
     private function userIn(?string $status, array $attributes = []): User

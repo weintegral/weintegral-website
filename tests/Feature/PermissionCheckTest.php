@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\EnablesTwoFactor;
 use Tests\TestCase;
 
 /**
@@ -14,6 +15,7 @@ use Tests\TestCase;
  */
 class PermissionCheckTest extends TestCase
 {
+    use EnablesTwoFactor;
     use RefreshDatabase;
 
     private const GUARDED = '/_test/can/payroll.edit';
@@ -26,6 +28,7 @@ class PermissionCheckTest extends TestCase
 
         $this->admin = $this->userIn('approved');
         $this->admin->forceFill(['is_platform_admin' => true])->save();
+        $this->enableTwoFactor($this->admin);
     }
 
     private function userIn(?string $status, array $attributes = []): User
