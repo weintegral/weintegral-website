@@ -18,7 +18,6 @@ class PublicPagesTest extends DuskTestCase
         return [
             'about' => ['/about', 'WEI - About', 'About Us'],
             'services' => ['/services', 'WEI - Services', 'Services'],
-            'clients' => ['/clients', 'WEI - Clients', 'Clients'],
             'industries' => ['/industries', 'WEI - Industries', 'Industries'],
             'terms of service' => ['/terms-of-service', 'WEI - Terms', 'Terms of Service'],
             'privacy policy' => ['/privacy-policy', 'WEI - Privacy', 'Privacy Policy'],
@@ -64,41 +63,8 @@ class PublicPagesTest extends DuskTestCase
         });
     }
 
-    public function test_career_page_renders(): void
-    {
-        $this->browse(function (Browser $browser) {
-            $browser->visit('/career')
-                ->assertTitle('WEI - Career')
-                ->assertSee('Page is under Construction!!');
-        });
-    }
-
     /**
-     * @return array<string, array{string}>
-     */
-    public static function underConstructionPages(): array
-    {
-        return [
-            'work culture' => ['/career/work-culture'],
-            'benefits' => ['/career/benefits'],
-            'openings' => ['/career/openings'],
-        ];
-    }
-
-    #[DataProvider('underConstructionPages')]
-    public function test_career_sub_page_shows_under_construction(string $path): void
-    {
-        $this->browse(function (Browser $browser) use ($path) {
-            $browser->visit($path)
-                ->assertPathIs($path)
-                ->assertTitle('Under Construction')
-                // The heading fades in via a delayed CSS animation; WebDriver ignores invisible text.
-                ->waitForText('Page is under construction');
-        });
-    }
-
-    /**
-     * Header nav links that stay on this site (Blog leaves for blog.weintegral.com).
+     * Header nav links.
      *
      * @return array<string, array{string, string, string}>
      */
@@ -107,8 +73,6 @@ class PublicPagesTest extends DuskTestCase
         return [
             'about' => ['About', '/about', 'WEI - About'],
             'services' => ['Services', '/services', 'WEI - Services'],
-            'clients' => ['Clients', '/clients', 'WEI - Clients'],
-            'career' => ['Career', '/career', 'WEI - Career'],
             'contact' => ['Contact', '/contact', 'WEI - Contact'],
         ];
     }

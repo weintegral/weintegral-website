@@ -798,37 +798,6 @@ section {
 }
 
 /*--------------------------------------------------------------
-# Our Clients
---------------------------------------------------------------*/
-.clients .swiper-pagination {
-    margin-top: 20px;
-    position: relative;
-}
-
-.clients .swiper-pagination .swiper-pagination-bullet {
-    width: 12px;
-    height: 12px;
-    background-color: #fff;
-    opacity: 1;
-    border: 1px solid #e96b56;
-}
-
-.clients .swiper-pagination .swiper-pagination-bullet-active {
-    background-color: #e96b56;
-}
-
-.clients .swiper-slide img {
-    opacity: 0.5;
-    transition: 0.3s;
-    filter: grayscale(100);
-}
-
-.clients .swiper-slide img:hover {
-    filter: none;
-    opacity: 1;
-}
-
-/*--------------------------------------------------------------
 # Counts
 --------------------------------------------------------------*/
 .counts .count-box {
