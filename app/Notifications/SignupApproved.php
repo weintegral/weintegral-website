@@ -10,6 +10,13 @@ use Illuminate\Notifications\Notification;
  */
 class SignupApproved extends Notification
 {
+    /**
+     * @param  array<string>  $roles  the names of the Roles assigned on approval
+     */
+    public function __construct(public array $roles = [])
+    {
+    }
+
     public function via(object $notifiable): array
     {
         return ['mail'];
@@ -21,6 +28,7 @@ class SignupApproved extends Notification
             ->subject('Your WeIntegral account is approved')
             ->greeting('Hello '.$notifiable->name.',')
             ->line('A Platform Admin approved your Signup. You can now sign in.')
+            ->lineIf($this->roles !== [], 'You hold: '.implode(', ', $this->roles).'.')
             ->action('Sign in', route('login'));
     }
 }

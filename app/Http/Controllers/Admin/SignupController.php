@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\AccountStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\AccessControl;
 use Illuminate\Http\RedirectResponse;
@@ -37,12 +38,20 @@ class SignupController extends Controller
 
     public function show(User $user): View
     {
-        return view('admin.signups.show', ['signup' => $user]);
+        return view('admin.signups.show', [
+            'signup' => $user,
+            'roles' => Role::orderBy('name')->get(),
+        ]);
     }
 
     public function approve(Request $request, User $user, AccessControl $access): RedirectResponse
     {
-        $access->approve($request->user(), $user);
+        $data = $request->validate([
+            'roles' => ['array'],
+            'roles.*' => ['integer', 'exists:roles,id'],
+        ]);
+
+        $access->approve($request->user(), $user, $data['roles'] ?? []);
 
         return redirect()->route('admin.signups.index')->with('status', "{$user->name} is approved and has been emailed.");
     }

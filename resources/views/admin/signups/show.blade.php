@@ -20,6 +20,17 @@
             @if($signup->status === \App\Enums\AccountStatus::Pending)
                 <form method="POST" action="{{ route('admin.signups.approve', $signup) }}">
                     @csrf
+                    @if($roles->isNotEmpty())
+                        <fieldset class="mb-4 flex flex-col gap-2">
+                            <legend class="mb-1 text-[13px] font-medium text-foreground">Roles to assign (optional)</legend>
+                            @foreach($roles as $role)
+                                <label class="flex items-start gap-2.5 text-[14px] text-foreground">
+                                    <input type="checkbox" name="roles[]" value="{{ $role->id }}" @checked(in_array($role->id, old('roles', []))) class="mt-0.5 size-4 rounded border-border accent-sage">
+                                    <span><span class="font-medium">{{ $role->name }}</span> <span class="text-muted-foreground">{{ $role->description }}</span></span>
+                                </label>
+                            @endforeach
+                        </fieldset>
+                    @endif
                     <x-button type="submit">Approve</x-button>
                 </form>
 

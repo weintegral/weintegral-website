@@ -35,6 +35,11 @@ class RouteServiceProvider extends ServiceProvider
 
             Route::middleware('web')
                 ->group(base_path('routes/web.php'));
+
+            if ($this->app->environment('testing')) {
+                Route::middleware('web')
+                    ->group(base_path('routes/testing.php'));
+            }
         });
     }
 

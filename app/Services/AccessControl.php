@@ -12,6 +12,8 @@ use App\Models\User;
 use App\Notifications\SignupApproved;
 use App\Notifications\SignupAwaitingApproval;
 use App\Notifications\SignupRejected;
+use App\Notifications\UserRolesChanged;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -42,13 +44,19 @@ class AccessControl
     }
 
     /**
-     * Approve a Pending User: they can now reach the dashboard.
+     * Approve a Pending User: they can now reach the dashboard. Any Roles
+     * given are assigned at the same time and named in the one approval email.
+     *
+     * @param  array<int>  $roleIds
      */
-    public function approve(User $actor, User $user): void
+    public function approve(User $actor, User $user, array $roleIds = []): void
     {
-        $this->transition($actor, $user, AccountStatus::Pending, AccountStatus::Approved, ActivityAction::UserApproved);
+        DB::transaction(function () use ($actor, $user, $roleIds) {
+            $this->transition($actor, $user, AccountStatus::Pending, AccountStatus::Approved, ActivityAction::UserApproved);
+            $this->syncUserRoles($actor, $user, $roleIds, notify: false);
+        });
 
-        $user->notify(new SignupApproved);
+        $user->notify(new SignupApproved($user->roles()->orderBy('name')->pluck('name')->all()));
     }
 
     /**
@@ -220,6 +228,102 @@ class AccessControl
                 $role,
             );
         });
+    }
+
+    /**
+     * Make the User hold exactly these Roles: one log entry naming the Roles
+     * added and removed, and an email to the User. No-op if nothing changes.
+     *
+     * @param  array<int>  $roleIds
+     */
+    public function syncUserRoles(User $actor, User $user, array $roleIds, bool $notify = true): void
+    {
+        $current = $user->roles()->pluck('roles.id')->all();
+        $wanted = array_map('intval', $roleIds);
+
+        $added = Role::whereIn('id', array_diff($wanted, $current))->orderBy('name')->pluck('name')->all();
+        $removed = Role::whereIn('id', array_diff($current, $wanted))->orderBy('name')->pluck('name')->all();
+        if (! $added && ! $removed) {
+            return;
+        }
+
+        DB::transaction(function () use ($actor, $user, $wanted, $added, $removed) {
+            $user->roles()->sync($wanted);
+
+            ActivityLogEntry::record($actor, ActivityAction::UserRolesChanged, $user, array_filter([
+                'roles_added' => $added,
+                'roles_removed' => $removed,
+            ]));
+        });
+
+        if ($notify) {
+            $user->notify(new UserRolesChanged($user->roles()->orderBy('name')->pluck('name')->all()));
+        }
+    }
+
+    /**
+     * The User's effective Permissions: the union of what their Roles hold,
+     * each with the names of the Roles that grant it. Ordered by key.
+     *
+     * @return Collection<int, array{permission: Permission, roles: array<string>}>
+     */
+    public function effectivePermissions(User $user): Collection
+    {
+        return Permission::query()
+            ->whereHas('roles.users', fn ($query) => $query->whereKey($user->getKey()))
+            ->with(['roles' => fn ($query) => $query
+                ->whereHas('users', fn ($query) => $query->whereKey($user->getKey()))
+                ->orderBy('name')])
+            ->orderBy('key')
+            ->get()
+            ->map(fn (Permission $permission) => [
+                'permission' => $permission,
+                'roles' => $permission->roles->pluck('name')->all(),
+            ]);
+    }
+
+    /**
+     * The Gate's answer for $user and $ability, run before any other check.
+     * A User who isn't Approved is denied everything; an Approved Platform
+     * Admin passes everything. For anyone else, an ability shaped like a
+     * Permission key is allowed only if one of their Roles holds a Permission
+     * with that key, so a key with no Permission behind it is denied. Other
+     * abilities (policy methods and the like) return null and fall through.
+     * Effective keys are loaded once per request.
+     */
+    public function authorize(User $user, string $ability): ?bool
+    {
+        if (! $user->isApproved()) {
+            return false;
+        }
+
+        if ($user->is_platform_admin) {
+            return true;
+        }
+
+        if (! preg_match(Permission::KEY_FORMAT, $ability)) {
+            return null;
+        }
+
+        return in_array($ability, $this->effectivePermissionKeys($user), true);
+    }
+
+    /**
+     * @return array<string>
+     */
+    private function effectivePermissionKeys(User $user): array
+    {
+        $cache = request()->attributes;
+        $slot = 'access-control.permission-keys.'.$user->getKey();
+
+        if (! $cache->has($slot)) {
+            $cache->set($slot, Permission::query()
+                ->whereHas('roles.users', fn ($query) => $query->whereKey($user->getKey()))
+                ->pluck('key')
+                ->all());
+        }
+
+        return $cache->get($slot);
     }
 
     /**

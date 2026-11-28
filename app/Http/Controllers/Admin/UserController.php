@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\AccountStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\AccessControl;
 use Illuminate\Http\RedirectResponse;
@@ -19,9 +20,12 @@ class UserController extends Controller
     {
         $search = trim((string) $request->query('q', ''));
         $status = AccountStatus::tryFrom((string) $request->query('status', ''));
+        $roles = Role::orderBy('name')->get();
+        $role = $roles->firstWhere('id', (int) $request->query('role'));
 
         $users = User::query()
             ->when($status, fn ($query) => $query->where('status', $status))
+            ->when($role, fn ($query) => $query->whereHas('roles', fn ($query) => $query->whereKey($role->id)))
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
                 ->where('name', 'like', "%{$search}%")
                 ->orWhere('email', 'like', "%{$search}%")))
@@ -40,12 +44,19 @@ class UserController extends Controller
             'users' => $users,
             'search' => $search,
             'status' => $status,
+            'roles' => $roles,
+            'role' => $role,
         ]);
     }
 
-    public function show(User $user): View
+    public function show(User $user, AccessControl $access): View
     {
-        return view('admin.users.show', ['managed' => $user]);
+        return view('admin.users.show', [
+            'managed' => $user,
+            'roles' => Role::orderBy('name')->get(),
+            'heldRoleIds' => $user->roles()->pluck('roles.id')->all(),
+            'effectivePermissions' => $access->effectivePermissions($user),
+        ]);
     }
 
     public function deactivate(Request $request, User $user, AccessControl $access): RedirectResponse
@@ -60,6 +71,18 @@ class UserController extends Controller
         $access->reactivate($request->user(), $user);
 
         return $this->backTo($user, "{$user->name} is reactivated.");
+    }
+
+    public function updateRoles(Request $request, User $user, AccessControl $access): RedirectResponse
+    {
+        $data = $request->validate([
+            'roles' => ['array'],
+            'roles.*' => ['integer', 'exists:roles,id'],
+        ]);
+
+        $access->syncUserRoles($request->user(), $user, $data['roles'] ?? []);
+
+        return $this->backTo($user, "{$user->name}'s Roles are saved.");
     }
 
     public function grantPlatformAdmin(Request $request, User $user, AccessControl $access): RedirectResponse

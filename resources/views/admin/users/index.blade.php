@@ -1,7 +1,7 @@
 @extends('layout.admin')
 
 @section('title', 'Users')
-@section('lede', 'Everyone with an account. Open a User to deactivate or reactivate them, or to change Platform Admin.')
+@section('lede', 'Everyone with an account. Open a User to change their Roles, deactivate or reactivate them, or change Platform Admin.')
 
 @php
     $columns = [
@@ -25,6 +25,15 @@
                 <option value="">Any state</option>
                 @foreach(\App\Enums\AccountStatus::cases() as $case)
                     <option value="{{ $case->value }}" @selected($status === $case)>{{ ucfirst($case->value) }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label class="flex flex-col gap-1.5 text-[13px] font-medium text-foreground">
+            Role
+            <select name="role" class="h-9 rounded-lg border border-border bg-surface px-3 text-[14px] font-normal">
+                <option value="">Any Role</option>
+                @foreach($roles as $option)
+                    <option value="{{ $option->id }}" @selected($role?->is($option))>{{ $option->name }}</option>
                 @endforeach
             </select>
         </label>

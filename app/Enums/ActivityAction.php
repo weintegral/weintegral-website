@@ -24,6 +24,7 @@ enum ActivityAction: string
     case RoleTwoFactorNotRequired = 'role.two_factor_not_required';
     case RolePermissionsChanged = 'role.permissions_changed';
     case RoleDeleted = 'role.deleted';
+    case UserRolesChanged = 'user.roles_changed';
 
     public function label(): string
     {
@@ -44,6 +45,7 @@ enum ActivityAction: string
             self::RoleTwoFactorNotRequired => 'Role no longer requires 2FA',
             self::RolePermissionsChanged => 'Role Permissions changed',
             self::RoleDeleted => 'Role deleted',
+            self::UserRolesChanged => 'Roles changed',
         };
     }
 }

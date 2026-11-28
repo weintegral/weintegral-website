@@ -127,6 +127,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('/users/{user}/deactivate', [UserController::class, 'deactivate'])->name('users.deactivate');
             Route::post('/users/{user}/reactivate', [UserController::class, 'reactivate'])->name('users.reactivate');
             Route::post('/users/{user}/platform-admin', [UserController::class, 'grantPlatformAdmin'])->name('users.platform-admin.grant');
+            Route::put('/users/{user}/roles', [UserController::class, 'updateRoles'])->name('users.roles');
             Route::delete('/users/{user}/platform-admin', [UserController::class, 'removePlatformAdmin'])->name('users.platform-admin.remove');
 
             Route::resource('permissions', PermissionController::class)->only(['index', 'store', 'show', 'update', 'destroy']);

@@ -23,6 +23,46 @@
             <dd class="text-foreground">{{ $managed->is_platform_admin ? 'Yes' : 'No' }}</dd>
         </dl>
 
+        <h2 class="mt-8 font-sans text-[15px] font-semibold text-foreground">Roles</h2>
+        @if($roles->isEmpty())
+            <p class="mt-3 text-[14px] text-muted-foreground">There are no Roles yet. Create one in <a href="{{ route('admin.roles.index') }}" class="font-medium text-sage hover:underline">Roles</a>.</p>
+        @else
+            <form method="POST" action="{{ route('admin.users.roles', $managed) }}" class="mt-3">
+                @csrf
+                @method('PUT')
+                <fieldset class="flex flex-col gap-2">
+                    <legend class="sr-only">Roles {{ $managed->name }} holds</legend>
+                    @foreach($roles as $role)
+                        <label class="flex items-start gap-2.5 text-[14px] text-foreground">
+                            <input type="checkbox" name="roles[]" value="{{ $role->id }}" @checked(in_array($role->id, $heldRoleIds)) class="mt-0.5 size-4 rounded border-border accent-sage">
+                            <span><span class="font-medium">{{ $role->name }}</span> <span class="text-muted-foreground">{{ $role->description }}</span></span>
+                        </label>
+                    @endforeach
+                </fieldset>
+                <div class="mt-4"><x-button type="submit" variant="outline">Save Roles</x-button></div>
+            </form>
+        @endif
+
+        <h2 class="mt-8 font-sans text-[15px] font-semibold text-foreground">Effective Permissions</h2>
+        @if($managed->is_platform_admin)
+            <p class="mt-3 text-[14px] text-muted-foreground">Every Permission, as a Platform Admin.</p>
+        @elseif($effectivePermissions->isEmpty())
+            <p class="mt-3 text-[14px] text-muted-foreground">No Permissions yet. They come from the Roles above.</p>
+        @else
+            <ul class="mt-3 flex flex-col gap-2 text-[14px]">
+                @foreach($effectivePermissions as $effective)
+                    <li>
+                        <code class="font-mono text-[13px] text-foreground">{{ $effective['permission']->key }}</code>
+                        <span class="text-muted-foreground">{{ $effective['permission']->description }}</span>
+                        <span class="block text-[13px] text-muted-foreground">From {{ implode(', ', $effective['roles']) }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+        @unless($managed->isApproved())
+            <p class="mt-3 text-[13px] text-muted-foreground">{{ $managed->name }} isn't Approved, so every check is denied for now.</p>
+        @endunless
+
         <h2 class="mt-8 font-sans text-[15px] font-semibold text-foreground">Account</h2>
         <div class="mt-3 flex flex-wrap items-start gap-3">
             @if($managed->status === AccountStatus::Approved && ! $isSelf)
