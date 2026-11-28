@@ -76,7 +76,7 @@ export default function ContactForm({
 
     if (status === "sent") {
         return (
-            <div role="status" className="rounded-2xl border border-border bg-surface p-8">
+            <div role="status" className="h-full rounded-2xl border border-border bg-surface p-8">
                 <CircleCheck className="size-7 text-sage" />
                 <h2 className="mt-4 text-card-title">
                     Thanks, {fields.name.split(" ")[0]}. We've got it.
@@ -109,9 +109,9 @@ export default function ContactForm({
         <form
             noValidate
             onSubmit={onSubmit}
-            className="rounded-2xl border border-border bg-surface p-6 sm:p-8"
+            className="flex h-full flex-col rounded-2xl border border-border bg-surface p-6 sm:p-8"
         >
-            <fieldset className="space-y-6" disabled={status === "sending"}>
+            <fieldset className="flex flex-1 flex-col gap-6" disabled={status === "sending"}>
                 <div className="grid gap-5 sm:grid-cols-2">
                     <div>
                         <Label htmlFor="cf-name">Your name</Label>
@@ -167,7 +167,7 @@ export default function ContactForm({
                     </div>
                 )}
 
-                <div>
+                <div className="flex flex-1 flex-col">
                     <div className="flex items-baseline justify-between">
                         <Label htmlFor="cf-message">What's the process or project?</Label>
                         <span
@@ -182,7 +182,7 @@ export default function ContactForm({
                         </span>
                     </div>
                     <Textarea
-                        className="mt-2"
+                        className="mt-2 flex-1"
                         rows={6}
                         placeholder="For example: we retype about 200 supplier invoices a month into QuickBooks, and it takes two people most of Friday."
                         {...field("message")}

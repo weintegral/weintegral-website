@@ -21,7 +21,7 @@
 
 <header data-site-header class="group/header sticky top-0 z-40 border-b border-border bg-page/85 backdrop-blur-md backdrop-saturate-150 transition-shadow duration-200 data-[scrolled]:shadow-[0_1px_0_var(--da-border),0_8px_24px_-16px_rgba(41,44,51,0.18)]">
     <div class="container-site flex h-16 items-center justify-between gap-6">
-        <x-logo/>
+        <x-logo class="font-medium"/>
 
         <nav aria-label="Main" class="hidden lg:block">
             <ul class="flex items-center gap-1">

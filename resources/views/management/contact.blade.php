@@ -13,7 +13,7 @@
     <section class="py-16 sm:py-20">
         <div class="container-site grid gap-12 lg:grid-cols-12 lg:gap-10">
             <div class="lg:col-span-7">
-                <x-island name="ContactForm" :props="[
+                <x-island name="ContactForm" class="h-full" :props="[
                     'action' => route('createCustomerRequest'),
                     'email' => $email,
                     'topics' => ['AI agent or workflow', 'App development', 'Testing, support or DevOps', 'IT staffing', 'Something else'],
@@ -25,7 +25,7 @@
             </div>
 
             <aside class="lg:col-span-5">
-                <h2 class="font-display text-[1.375rem]">What happens next</h2>
+                <h2 class="font-display text-[1.375rem] leading-none">What happens next</h2>
                 <ol class="mt-5 space-y-5">
                     @foreach([
                         ['We read your note', 'and reply by email to find a time that suits you.'],
