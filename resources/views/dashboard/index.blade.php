@@ -8,6 +8,7 @@
             <p class="text-[14.5px] text-foreground">You're a Platform Admin.</p>
             <ul class="mt-3 space-y-1 text-[14.5px]">
                 <li><a href="{{ route('admin.signups.index') }}" class="font-medium text-sage hover:underline">Pending Signups</a></li>
+                <li><a href="{{ route('admin.activity.index') }}" class="font-medium text-sage hover:underline">Activity log</a></li>
             </ul>
         @else
             <p class="text-[14.5px] text-foreground">No tools are assigned to you yet. A Platform Admin assigns them when you need them.</p>
