@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AboutController;
 use App\Http\Controllers\AccountStatusController;
+use App\Http\Controllers\Admin\SignupController;
 use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\ManagementController;
 use App\Http\Controllers\ResourceController;
@@ -108,6 +109,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('approved')->group(function () {
         Route::view('/dashboard', 'dashboard.index')->name('dashboard');
         Route::view('/profile', 'profile.show')->name('profile');
+
+        // Admin dashboard: Platform Admins only. Pages use layout/admin.blade.php.
+        Route::middleware('platform-admin')->prefix('dashboard')->name('admin.')->group(function () {
+            Route::get('/signups', [SignupController::class, 'index'])->name('signups.index');
+            Route::get('/signups/{user}', [SignupController::class, 'show'])->name('signups.show');
+            Route::post('/signups/{user}/approve', [SignupController::class, 'approve'])->name('signups.approve');
+            Route::post('/signups/{user}/reject', [SignupController::class, 'reject'])->name('signups.reject');
+            Route::post('/signups/{user}/return-to-pending', [SignupController::class, 'returnToPending'])->name('signups.return');
+        });
     });
 });
 

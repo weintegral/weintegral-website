@@ -19,6 +19,9 @@
                                     @case('link')
                                         @if($value)<a href="{{ $value }}" target="_blank" rel="noopener noreferrer" class="text-sage hover:underline">Visit</a>@endif
                                         @break
+                                    @case('action')
+                                        @if($value)<a href="{{ $value }}" class="font-medium text-sage hover:underline">{{ $col['text'] ?? 'Open' }}</a>@endif
+                                        @break
                                     @case('email')
                                         <a href="mailto:{{ $value }}" class="text-sage hover:underline">{{ $value }}</a>
                                         @break
