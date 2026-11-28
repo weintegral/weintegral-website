@@ -14,6 +14,7 @@ use App\Notifications\SignupAwaitingApproval;
 use App\Notifications\SignupRejected;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 
 /**
  * The one module for access changes: Account lifecycle transitions and
@@ -218,6 +219,91 @@ class AccessControl
                 $required ? ActivityAction::RoleTwoFactorRequired : ActivityAction::RoleTwoFactorNotRequired,
                 $role,
             );
+        });
+    }
+
+    /**
+     * Deactivate an Approved User. The gate refuses their existing sessions
+     * on the next request, and cycling the remember token voids remember-me
+     * cookies. An admin can't deactivate themselves or the last Platform Admin.
+     */
+    public function deactivate(User $actor, User $user): void
+    {
+        if ($actor->is($user)) {
+            throw new AccessChangeRefused("You can't deactivate yourself.");
+        }
+
+        $this->refuseIfLastPlatformAdmin($user, "{$user->name} is the last Platform Admin, so they can't be deactivated.");
+
+        $user->setRememberToken(Str::random(60));
+        $this->transition($actor, $user, AccountStatus::Approved, AccountStatus::Deactivated, ActivityAction::UserDeactivated);
+    }
+
+    /**
+     * Reactivate a Deactivated User: they can reach the dashboard again.
+     */
+    public function reactivate(User $actor, User $user): void
+    {
+        $this->transition($actor, $user, AccountStatus::Deactivated, AccountStatus::Approved, ActivityAction::UserReactivated);
+    }
+
+    /**
+     * Make an Approved User a Platform Admin.
+     */
+    public function grantPlatformAdmin(User $actor, User $user): void
+    {
+        if (! $user->isApproved()) {
+            throw new AccessChangeRefused("Only an Approved User can be made a Platform Admin.");
+        }
+
+        if ($user->is_platform_admin) {
+            throw new AccessChangeRefused("{$user->name} is already a Platform Admin.");
+        }
+
+        $this->setPlatformAdmin($actor, $user, true, ActivityAction::PlatformAdminGranted);
+    }
+
+    /**
+     * Take Platform Admin away from a User, unless they're the last one.
+     */
+    public function removePlatformAdmin(User $actor, User $user): void
+    {
+        if (! $user->is_platform_admin) {
+            throw new AccessChangeRefused("{$user->name} is not a Platform Admin.");
+        }
+
+        $this->refuseIfLastPlatformAdmin($user, "{$user->name} is the last Platform Admin, so they must stay one.");
+
+        $this->setPlatformAdmin($actor, $user, false, ActivityAction::PlatformAdminRemoved);
+    }
+
+    /**
+     * The last Approved Platform Admin keeps the flag and stays Approved, so
+     * someone can always manage access.
+     */
+    private function refuseIfLastPlatformAdmin(User $user, string $message): void
+    {
+        if (! $user->is_platform_admin || ! $user->isApproved()) {
+            return;
+        }
+
+        $others = User::where('is_platform_admin', true)
+            ->where('status', AccountStatus::Approved)
+            ->whereKeyNot($user->getKey())
+            ->exists();
+
+        if (! $others) {
+            throw new AccessChangeRefused($message);
+        }
+    }
+
+    private function setPlatformAdmin(User $actor, User $user, bool $flag, ActivityAction $action): void
+    {
+        DB::transaction(function () use ($actor, $user, $flag, $action) {
+            $user->is_platform_admin = $flag;
+            $user->save();
+
+            ActivityLogEntry::record($actor, $action, $user);
         });
     }
 
