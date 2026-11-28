@@ -35,13 +35,4 @@ ADDRESS;
             Lakeway, TX 78734
 ADDRESS;
     }
-
-    public function getOverseasAddress(): string
-    {
-        return <<< ADDRESS
-            VIJAYA PG, Anjaiah Road,<br>
-            Ongole,<br>
-            Andhra Pradesh, India - 523001
-ADDRESS;
-    }
 }

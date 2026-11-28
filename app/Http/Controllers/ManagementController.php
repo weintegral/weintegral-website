@@ -18,7 +18,6 @@ class ManagementController extends Controller
             'phone' => $this->contactInfo->getPhoneNumber(),
             'address' => $this->contactInfo->getCorporateAddress(),
             'executiveOfficeAddress' => $this->contactInfo->getExecutiveAddress(),
-            'overseasOfficeAddress' => $this->contactInfo->getOverseasAddress()
         ];
     }
 
