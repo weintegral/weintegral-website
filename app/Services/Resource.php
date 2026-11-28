@@ -79,11 +79,6 @@ class Resource
                 'url' => 'https://docs.weintegral.com'
             ],
             [
-                'title' => 'WeIntegral Blog',
-                'brief' => 'WeIntegral Blog',
-                'url' => 'https://blog.weintegral.com'
-            ],
-            [
                 'title' => 'WeIntegral CRM',
                 'brief' => 'WeIntegral CRM for Marketing and Sales',
                 'url' => 'https://crm.weintegral.com'

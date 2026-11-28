@@ -34,13 +34,6 @@ class AboutController extends Controller
         return view('about/services', $data);
     }
 
-    public function clientsAction(): View
-    {
-        $data = $this->basicContactData;
-
-        return view('about/clients', $data);
-    }
-
     public function industriesAction(): View
     {
         $data = $this->basicContactData;

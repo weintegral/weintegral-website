@@ -1,8 +1,6 @@
 <?php
 
 use App\Http\Controllers\AboutController;
-use App\Http\Controllers\BlogController;
-use App\Http\Controllers\CareerController;
 use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\ManagementController;
 use App\Http\Controllers\ResourceController;
@@ -31,8 +29,6 @@ Route::get('/about', [AboutController::class, 'aboutAction'])->name('aboutCompan
 
 Route::get('/services', [AboutController::class, 'servicesAction'])->name('servicesPage');
 
-Route::get('/clients', [AboutController::class, 'clientsAction'])->name('clientsPage');
-
 Route::get('/industries', [AboutController::class, 'industriesAction'])->name('industriesPage');
 
 Route::get('/terms-of-service', [AboutController::class, 'termsOfServiceAction'])->name('termsOfServicePage');
@@ -53,19 +49,6 @@ Route::get('/testing', [ServiceController::class, 'testingAction'])->name('testi
 Route::get('/devops', [ServiceController::class, 'devopsAction'])->name('devopsPage');
 
 Route::get('/staffing', [ServiceController::class, 'staffingAction'])->name('staffingPage');
-
-/*
-|--------------------------------------------------------------------------
-| Career & Job Openings
-|--------------------------------------------------------------------------
-*/
-Route::get('/career', [CareerController::class, 'indexAction'])->name('careerIndexPage');
-
-Route::get('/career/work-culture', [CareerController::class, 'cultureAction'])->name('workCulturePage');
-
-Route::get('/career/benefits', [CareerController::class, 'benefitsAction'])->name('benefitsPage');
-
-Route::get('/career/openings', [CareerController::class, 'jobOpeningsAction'])->name('jobOpeningsPage');
 
 /*
 |--------------------------------------------------------------------------
@@ -131,6 +114,22 @@ Route::any('/sendportal/{path?}', function () {
 
 Route::any('/admin/{path?}', function () {
     abort(404);
+})->where('path', '.*');
+
+/*
+|--------------------------------------------------------------------------
+| Removed Pages
+|--------------------------------------------------------------------------
+|
+| The Career section and the Clients showcase were removed. Their old URLs
+| permanently redirect home so search engines drop them and inbound links
+| still land somewhere useful.
+|
+*/
+Route::permanentRedirect('/clients', '/');
+
+Route::get('/career/{path?}', function () {
+    return redirect()->route('homePage', [], 301);
 })->where('path', '.*');
 
 /*
