@@ -7,8 +7,21 @@
                 <p class="mt-2 text-[14.5px] text-muted-foreground">{{ $lede }}</p>
             @endif
 
-            @if(session('status') && session('status') !== 'verification-link-sent')
-                <p role="status" class="mt-5 rounded-lg border border-border bg-muted px-3 py-2 text-[14px] text-foreground">{{ session('status') }}</p>
+            @php
+                // Fortify flashes slugs for profile and 2FA actions; show them as sentences.
+                $statusMessages = [
+                    'profile-information-updated' => 'Your profile was saved.',
+                    'password-updated' => 'Your password was changed.',
+                    'two-factor-authentication-enabled' => 'Scan the QR code below, then enter a code to finish turning on two-factor authentication.',
+                    'two-factor-authentication-confirmed' => 'Two-factor authentication is now on.',
+                    'two-factor-authentication-disabled' => 'Two-factor authentication is now off.',
+                    'recovery-codes-generated' => 'New recovery codes were generated. The old ones no longer work.',
+                ];
+                $status = session('status');
+                $status = $statusMessages[$status] ?? $status;
+            @endphp
+            @if($status && $status !== 'verification-link-sent')
+                <p role="status" class="mt-5 rounded-lg border border-border bg-muted px-3 py-2 text-[14px] text-foreground">{{ $status }}</p>
             @endif
 
             <div class="mt-6">
