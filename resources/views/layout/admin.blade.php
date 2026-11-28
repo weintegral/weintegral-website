@@ -9,6 +9,7 @@
     $adminNav = [
         ['label' => 'Pending Signups', 'route' => 'admin.signups.index', 'active' => 'admin.signups.*'],
         ['label' => 'Users', 'route' => 'admin.users.index', 'active' => 'admin.users.*'],
+        ['label' => 'Activity log', 'route' => 'admin.activity.index', 'active' => 'admin.activity.*'],
     ];
 @endphp
 

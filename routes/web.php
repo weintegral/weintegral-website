@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AboutController;
 use App\Http\Controllers\AccountStatusController;
+use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\SignupController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\HomePageController;
@@ -109,6 +110,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('approved')->group(function () {
         Route::view('/dashboard', 'dashboard.index')->name('dashboard');
+        Route::view('/profile', 'profile.show')->name('profile');
 
         // Admin dashboard: Platform Admins only. Pages use layout/admin.blade.php.
         Route::middleware('platform-admin')->prefix('dashboard')->name('admin.')->group(function () {
@@ -124,6 +126,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('/users/{user}/reactivate', [UserController::class, 'reactivate'])->name('users.reactivate');
             Route::post('/users/{user}/platform-admin', [UserController::class, 'grantPlatformAdmin'])->name('users.platform-admin.grant');
             Route::delete('/users/{user}/platform-admin', [UserController::class, 'removePlatformAdmin'])->name('users.platform-admin.remove');
+
+            Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity.index');
         });
     });
 });
