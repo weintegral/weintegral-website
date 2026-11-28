@@ -6,6 +6,7 @@ use App\Enums\AccountStatus;
 use App\Enums\ActivityAction;
 use App\Exceptions\AccessChangeRefused;
 use App\Models\ActivityLogEntry;
+use App\Models\Permission;
 use App\Models\User;
 use App\Notifications\SignupApproved;
 use App\Notifications\SignupAwaitingApproval;
@@ -64,6 +65,56 @@ class AccessControl
     public function returnToPending(User $actor, User $user): void
     {
         $this->transition($actor, $user, AccountStatus::Rejected, AccountStatus::Pending, ActivityAction::UserReturnedToPending);
+    }
+
+    /**
+     * Create a Permission. Its key is validated by the caller and never changes.
+     */
+    public function createPermission(User $actor, string $key, string $description): Permission
+    {
+        return DB::transaction(function () use ($actor, $key, $description) {
+            $permission = Permission::create(['key' => $key, 'description' => $description]);
+
+            ActivityLogEntry::record($actor, ActivityAction::PermissionCreated, $permission, ['description' => $description]);
+
+            return $permission;
+        });
+    }
+
+    /**
+     * Change a Permission's description, the only part of it that can change.
+     */
+    public function updatePermissionDescription(User $actor, Permission $permission, string $description): void
+    {
+        $from = $permission->description;
+        if ($from === $description) {
+            return;
+        }
+
+        DB::transaction(function () use ($actor, $permission, $from, $description) {
+            $permission->description = $description;
+            $permission->save();
+
+            ActivityLogEntry::record($actor, ActivityAction::PermissionUpdated, $permission, [
+                'description' => ['from' => $from, 'to' => $description],
+            ]);
+        });
+    }
+
+    /**
+     * Delete a Permission that code doesn't check (see config/permissions.php).
+     */
+    public function deletePermission(User $actor, Permission $permission): void
+    {
+        if ($permission->isInUse()) {
+            throw new AccessChangeRefused("{$permission->key} is in use by code, so it can't be deleted.");
+        }
+
+        DB::transaction(function () use ($actor, $permission) {
+            ActivityLogEntry::record($actor, ActivityAction::PermissionDeleted, $permission);
+
+            $permission->delete();
+        });
     }
 
     /**

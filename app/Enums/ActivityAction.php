@@ -11,6 +11,9 @@ enum ActivityAction: string
     case UserApproved = 'user.approved';
     case UserRejected = 'user.rejected';
     case UserReturnedToPending = 'user.returned_to_pending';
+    case PermissionCreated = 'permission.created';
+    case PermissionUpdated = 'permission.updated';
+    case PermissionDeleted = 'permission.deleted';
 
     public function label(): string
     {
@@ -18,6 +21,9 @@ enum ActivityAction: string
             self::UserApproved => 'Approved',
             self::UserRejected => 'Rejected',
             self::UserReturnedToPending => 'Moved back to Pending',
+            self::PermissionCreated => 'Permission created',
+            self::PermissionUpdated => 'Permission edited',
+            self::PermissionDeleted => 'Permission deleted',
         };
     }
 }
