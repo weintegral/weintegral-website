@@ -14,6 +14,10 @@ enum ActivityAction: string
     case PermissionCreated = 'permission.created';
     case PermissionUpdated = 'permission.updated';
     case PermissionDeleted = 'permission.deleted';
+    case UserDeactivated = 'user.deactivated';
+    case UserReactivated = 'user.reactivated';
+    case PlatformAdminGranted = 'user.platform_admin_granted';
+    case PlatformAdminRemoved = 'user.platform_admin_removed';
 
     public function label(): string
     {
@@ -24,6 +28,10 @@ enum ActivityAction: string
             self::PermissionCreated => 'Permission created',
             self::PermissionUpdated => 'Permission edited',
             self::PermissionDeleted => 'Permission deleted',
+            self::UserDeactivated => 'Deactivated',
+            self::UserReactivated => 'Reactivated',
+            self::PlatformAdminGranted => 'Made Platform Admin',
+            self::PlatformAdminRemoved => 'Removed as Platform Admin',
         };
     }
 }

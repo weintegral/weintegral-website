@@ -5,6 +5,7 @@ use App\Http\Controllers\AccountStatusController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\SignupController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\ManagementController;
 use App\Http\Controllers\ResourceController;
@@ -119,7 +120,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('/signups/{user}/approve', [SignupController::class, 'approve'])->name('signups.approve');
             Route::post('/signups/{user}/reject', [SignupController::class, 'reject'])->name('signups.reject');
             Route::post('/signups/{user}/return-to-pending', [SignupController::class, 'returnToPending'])->name('signups.return');
+
+            Route::get('/users', [UserController::class, 'index'])->name('users.index');
+            Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
+            Route::post('/users/{user}/deactivate', [UserController::class, 'deactivate'])->name('users.deactivate');
+            Route::post('/users/{user}/reactivate', [UserController::class, 'reactivate'])->name('users.reactivate');
+            Route::post('/users/{user}/platform-admin', [UserController::class, 'grantPlatformAdmin'])->name('users.platform-admin.grant');
+            Route::delete('/users/{user}/platform-admin', [UserController::class, 'removePlatformAdmin'])->name('users.platform-admin.remove');
+
             Route::resource('permissions', PermissionController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+
             Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity.index');
         });
     });
