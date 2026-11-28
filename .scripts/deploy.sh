@@ -1,12 +1,15 @@
 #!/bin/bash
 set -e
 
+# The app requires PHP 8.5; the server's default `php` is older.
+PHP="${PHP_BIN:-php8.5}"
+
 echo "Deployment started ..."
 
 # Enter maintenance mode or return true
 # if already is in maintenance mode
 echo "The app is being (quickly!) updated. Please try again in a minute."
-(php artisan down) || true
+("$PHP" artisan down) || true
 
 # Pull the latest version of the app
 git fetch origin main
@@ -17,23 +20,23 @@ git pull origin main
 npm install && npm run build
 
 # Install composer dependencies
-COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+COMPOSER_ALLOW_SUPERUSER=1 "$PHP" "$(command -v composer)" install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
 # Clear the old cache
-php artisan clear-compiled
-php artisan route:clear
-php artisan cache:clear
-php artisan config:clear
-php artisan view:clear
+"$PHP" artisan clear-compiled
+"$PHP" artisan route:clear
+"$PHP" artisan cache:clear
+"$PHP" artisan config:clear
+"$PHP" artisan view:clear
 
 # Recreate cache
-php artisan config:cache
-php artisan optimize
+"$PHP" artisan config:cache
+"$PHP" artisan optimize
 
 # Run database migrations
-php artisan migrate --force
+"$PHP" artisan migrate --force
 
 # Exit maintenance mode
-php artisan up
+"$PHP" artisan up
 
 echo "Deployment finished!"
