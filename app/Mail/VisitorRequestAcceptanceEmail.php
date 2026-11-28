@@ -18,8 +18,11 @@ class VisitorRequestAcceptanceEmail extends Mailable
      *
      * @return void
      */
-    public function __construct(private string $name)
-    {}
+    public function __construct(
+        private string $name,
+        private string $subjectOfEmail = '',
+        private string $messageOfEmail = '',
+    ) {}
 
     /**
      * Get the message envelope.
@@ -29,7 +32,7 @@ class VisitorRequestAcceptanceEmail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Request accepted for processing',
+            subject: 'We received your message',
         );
     }
 
@@ -44,6 +47,8 @@ class VisitorRequestAcceptanceEmail extends Mailable
             view: 'emails.visitorRequestAcceptance',
             with: [
                 'name' => $this->name,
+                'subjectOfEmail' => $this->subjectOfEmail,
+                'messageOfEmail' => $this->messageOfEmail,
             ]
         );
     }

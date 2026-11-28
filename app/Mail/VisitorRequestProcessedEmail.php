@@ -6,6 +6,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Message;
 use Illuminate\Queue\SerializesModels;
@@ -35,7 +36,8 @@ class VisitorRequestProcessedEmail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'New Visitor Request',
+            replyTo: [new Address($this->email, $this->name)],
+            subject: 'New contact request: '.$this->subjectOfEmail.' ('.$this->name.')',
         );
     }
 

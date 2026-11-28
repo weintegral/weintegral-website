@@ -14,6 +14,7 @@
         "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.2",
         "opcodesio/log-viewer": "^3.24",
+        "resend/resend-php": "^1.19",
         "sentry/sentry-laravel": "^4.31",
         "wotz/laravel-swagger-ui": "^2.1",
         "zircote/swagger-php": "^7.11"

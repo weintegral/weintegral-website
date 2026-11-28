@@ -57,6 +57,10 @@ return [
             'transport' => 'postmark',
         ],
 
+        'resend' => [
+            'transport' => 'resend',
+        ],
+
         'sendmail' => [
             'transport' => 'sendmail',
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),
@@ -74,7 +78,7 @@ return [
         'failover' => [
             'transport' => 'failover',
             'mailers' => [
-                'smtp',
+                'resend',
                 'log',
             ],
         ],
@@ -92,8 +96,24 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', 'Example'),
+        'address' => env('MAIL_FROM_ADDRESS', 'hello@weintegral.com'),
+        'name' => env('MAIL_FROM_NAME', 'WeIntegral'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Contact Form Notifications
+    |--------------------------------------------------------------------------
+    |
+    | Who receives the internal "new visitor request" email. Comma-separated
+    | lists. The visitor is set as Reply-To, so replying goes straight to them.
+    |
+    */
+
+    'visitor_requests' => [
+        'to' => array_filter(array_map('trim', explode(',', env('MAIL_VISITOR_REQUEST_TO', 'info@weintegral.com')))),
+        'cc' => array_filter(array_map('trim', explode(',', env('MAIL_VISITOR_REQUEST_CC', 's.gopibabu@gmail.com')))),
+        'bcc' => array_filter(array_map('trim', explode(',', env('MAIL_VISITOR_REQUEST_BCC', 'hr@weintegral.com')))),
     ],
 
     /*

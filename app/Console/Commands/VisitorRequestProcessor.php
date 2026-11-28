@@ -42,16 +42,23 @@ class VisitorRequestProcessor extends Command
 
             $visitorRequests->each(function ($visitorRequest) {
                 try {
-                    // Email the visitor
-                    Mail::to($visitorRequest->email)->send(new VisitorRequestAcceptanceEmail($visitorRequest->name));
-
-                    // Email the admin
-                    Mail::to('info@weintegral.com')
-                        ->cc('s.gopibabu@gmail.com')
-                        ->bcc('hr@weintegral.com')
+                    // Notify the team first: if the visitor email then fails, the retry
+                    // re-sends an internal note rather than a duplicate to the visitor.
+                    $recipients = config('mail.visitor_requests');
+                    Mail::to($recipients['to'])
+                        ->cc($recipients['cc'])
+                        ->bcc($recipients['bcc'])
                         ->send(new VisitorRequestProcessedEmail(
                             (string)$visitorRequest->name,
                             (string)$visitorRequest->email,
+                            (string)$visitorRequest->subject,
+                            (string)$visitorRequest->message
+                        ));
+
+                    // Confirm receipt to the visitor
+                    Mail::to($visitorRequest->email, (string)$visitorRequest->name)
+                        ->send(new VisitorRequestAcceptanceEmail(
+                            (string)$visitorRequest->name,
                             (string)$visitorRequest->subject,
                             (string)$visitorRequest->message
                         ));
