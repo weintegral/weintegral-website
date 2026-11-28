@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * An admin-defined Permission. Its key (lowercase dotted, e.g. payroll.edit)
+ * A Platform Admin-defined Permission. Its key (lowercase dotted, e.g. payroll.edit)
  * is what code checks and is locked after creation; only the description
  * can change. Created, edited and deleted only through App\Services\AccessControl.
  *

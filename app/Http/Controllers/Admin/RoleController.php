@@ -24,7 +24,7 @@ class RoleController extends Controller
                 'name' => $role->name,
                 'description' => $role->description,
                 'requires_two_factor' => $role->requires_two_factor ? 'Requires 2FA' : 'No',
-                'members' => $role->users_count,
+                'users' => $role->users_count,
                 'edit' => route('admin.roles.show', $role),
             ])
             ->all();
@@ -52,7 +52,7 @@ class RoleController extends Controller
             'role' => $role,
             'permissions' => Permission::orderBy('key')->get(),
             'held' => $role->permissions()->pluck('permissions.id')->all(),
-            'members' => $role->users()->orderBy('name')->get(),
+            'users' => $role->users()->orderBy('name')->get(),
         ]);
     }
 

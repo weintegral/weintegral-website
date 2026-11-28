@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
 /**
  * The one module for access changes: Account lifecycle transitions and
  * Platform Admin grants. Controllers, listeners and artisan commands call
- * into it rather than changing a User's status or admin flag themselves.
+ * into it rather than changing a User's status or Platform Admin flag themselves.
  */
 class AccessControl
 {

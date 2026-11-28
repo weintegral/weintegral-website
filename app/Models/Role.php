@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * An admin-defined Role: a unique name, a description, a "requires 2FA" flag
+ * A Platform Admin-defined Role: a unique name, a description, a "requires 2FA" flag
  * and the Permissions it holds. Users hold zero or more Roles. Changed only
  * through App\Services\AccessControl.
  *

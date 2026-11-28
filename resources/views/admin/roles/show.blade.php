@@ -42,18 +42,18 @@
         @endif
     </div>
 
-    @php($count = $members->count())
+    @php($count = $users->count())
     <div class="mt-8 max-w-xl rounded-2xl border border-border bg-surface p-6 sm:p-8">
-        <h2 class="font-sans text-[18px] font-semibold text-foreground">Members</h2>
+        <h2 class="font-sans text-[18px] font-semibold text-foreground">Users</h2>
         @if($count === 0)
             <p class="mt-3 text-[14px] text-muted-foreground">No Users hold this Role.</p>
         @else
             <p class="mt-2 text-[14px] text-muted-foreground">{{ $count }} {{ $count === 1 ? 'User holds' : 'Users hold' }} this Role.</p>
             <ul class="mt-4 divide-y divide-border text-[14.5px]">
-                @foreach($members as $member)
+                @foreach($users as $holder)
                     <li class="flex flex-wrap justify-between gap-x-4 py-2.5">
-                        <span class="font-medium text-foreground">{{ $member->name }}</span>
-                        <span class="text-muted-foreground">{{ $member->email }}</span>
+                        <span class="font-medium text-foreground">{{ $holder->name }}</span>
+                        <span class="text-muted-foreground">{{ $holder->email }}</span>
                     </li>
                 @endforeach
             </ul>

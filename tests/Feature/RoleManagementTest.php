@@ -324,7 +324,7 @@ class RoleManagementTest extends TestCase
         return $user;
     }
 
-    public function test_the_role_shows_its_member_count_and_members(): void
+    public function test_the_role_shows_how_many_users_hold_it_and_who(): void
     {
         $admin = $this->platformAdmin();
         $clerk = $this->createRole($admin, 'Payroll clerk');

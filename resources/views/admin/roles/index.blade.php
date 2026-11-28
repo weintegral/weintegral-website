@@ -8,7 +8,7 @@
         ['key' => 'name', 'label' => 'Name', 'type' => 'strong'],
         ['key' => 'description', 'label' => 'Description'],
         ['key' => 'requires_two_factor', 'label' => '2FA'],
-        ['key' => 'members', 'label' => 'Members'],
+        ['key' => 'users', 'label' => 'Users'],
         ['key' => 'edit', 'label' => 'Edit', 'type' => 'action', 'text' => 'Edit'],
     ];
 @endphp
