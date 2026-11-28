@@ -107,6 +107,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('approved')->group(function () {
         Route::view('/dashboard', 'dashboard.index')->name('dashboard');
+        Route::view('/profile', 'profile.show')->name('profile');
     });
 });
 

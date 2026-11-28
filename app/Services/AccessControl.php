@@ -40,4 +40,14 @@ class AccessControl
         $user->is_platform_admin = true;
         $user->save();
     }
+
+    /**
+     * Whether this User must have two-factor authentication on before using
+     * routes behind the `two-factor` middleware. Platform Admins always do.
+     * Roles marked "requires 2FA" add to this rule (ticket #78).
+     */
+    public function requiresTwoFactor(User $user): bool
+    {
+        return $user->is_platform_admin;
+    }
 }
