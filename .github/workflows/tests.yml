@@ -1,4 +1,4 @@
-name: TestAndDeploy
+name: Tests
 
 on:
   push:
@@ -60,18 +60,3 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: root
         run: vendor/bin/phpunit
-
-  deploy:
-    needs: [executing-tests]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Deploy to Server
-        uses: appleboy/ssh-action@v1.2.5
-        with:
-          host: ${{ secrets.HOST }}
-          username: ${{ secrets.USERNAME }}
-          password: ${{ secrets.SSH_PASSWORD }}
-          port: ${{ secrets.PORT }}
-          script: "cd /var/www/weintegral-website && chmod +x .scripts/deploy.sh && ./.scripts/deploy.sh"
