@@ -171,6 +171,24 @@ class RoleManagementTest extends TestCase
         $this->assertDatabaseMissing('activity_log', ['action' => 'role.updated']);
     }
 
+    public function test_saving_a_roles_details_and_its_2fa_flag_together_writes_one_entry(): void
+    {
+        $admin = $this->platformAdmin();
+        $id = $this->createRole($admin, 'Payroll clerk', 'Runs payroll');
+        $before = DB::table('activity_log')->count();
+
+        $this->actingAs($admin)
+            ->put("/dashboard/roles/{$id}", ['name' => 'Payroll lead', 'description' => 'Runs payroll', 'requires_two_factor' => '1'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($before + 1, DB::table('activity_log')->count());
+        $this->assertSame([
+            'name' => ['from' => 'Payroll clerk', 'to' => 'Payroll lead'],
+            'requires_two_factor' => ['from' => false, 'to' => true],
+        ], $this->latestLogEntry('role.updated'));
+        $this->assertDatabaseMissing('activity_log', ['action' => 'role.two_factor_required']);
+    }
+
     private function createPermission(User $admin, string $key): int
     {
         $this->actingAs($admin)

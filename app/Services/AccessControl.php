@@ -13,6 +13,8 @@ use App\Notifications\SignupApproved;
 use App\Notifications\SignupAwaitingApproval;
 use App\Notifications\SignupRejected;
 use App\Notifications\UserRolesChanged;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -38,7 +40,7 @@ class AccessControl
         $user->save();
 
         Notification::send(
-            User::where('is_platform_admin', true)->get(),
+            User::platformAdmins()->get(),
             new SignupAwaitingApproval($user),
         );
     }
@@ -52,8 +54,11 @@ class AccessControl
     public function approve(User $actor, User $user, array $roleIds = []): void
     {
         DB::transaction(function () use ($actor, $user, $roleIds) {
-            $this->transition($actor, $user, AccountStatus::Pending, AccountStatus::Approved, ActivityAction::UserApproved);
-            $this->syncUserRoles($actor, $user, $roleIds, notify: false);
+            [$assigned] = $this->diffAndSync($user->roles(), $roleIds, 'name');
+
+            $this->transition($actor, $user, AccountStatus::Pending, AccountStatus::Approved, ActivityAction::UserApproved, array_filter([
+                'roles' => $assigned,
+            ]));
         });
 
         $user->notify(new SignupApproved($user->roles()->orderBy('name')->pluck('name')->all()));
@@ -143,12 +148,15 @@ class AccessControl
     }
 
     /**
-     * Rename a Role and/or change its description. No-op and no log entry if unchanged.
+     * Save a Role's name, description and "requires 2FA" flag as one change
+     * with one log entry: `role.updated` listing what changed, or, when only
+     * the flag changed, `role.two_factor_required` / `role.two_factor_not_required`.
+     * No-op and no log entry if nothing changes.
      */
-    public function updateRole(User $actor, Role $role, string $name, string $description): void
+    public function updateRole(User $actor, Role $role, string $name, string $description, bool $requiresTwoFactor): void
     {
         $changes = [];
-        foreach (['name' => $name, 'description' => $description] as $field => $value) {
+        foreach (['name' => $name, 'description' => $description, 'requires_two_factor' => $requiresTwoFactor] as $field => $value) {
             if ($role->{$field} !== $value) {
                 $changes[$field] = ['from' => $role->{$field}, 'to' => $value];
             }
@@ -157,12 +165,20 @@ class AccessControl
             return;
         }
 
-        DB::transaction(function () use ($actor, $role, $name, $description, $changes) {
+        $onlyTheFlag = array_keys($changes) === ['requires_two_factor'];
+        $action = match (true) {
+            ! $onlyTheFlag => ActivityAction::RoleUpdated,
+            $requiresTwoFactor => ActivityAction::RoleTwoFactorRequired,
+            default => ActivityAction::RoleTwoFactorNotRequired,
+        };
+
+        DB::transaction(function () use ($actor, $role, $name, $description, $requiresTwoFactor, $action, $onlyTheFlag, $changes) {
             $role->name = $name;
             $role->description = $description;
+            $role->requires_two_factor = $requiresTwoFactor;
             $role->save();
 
-            ActivityLogEntry::record($actor, ActivityAction::RoleUpdated, $role, $changes);
+            ActivityLogEntry::record($actor, $action, $role, $onlyTheFlag ? [] : $changes);
         });
     }
 
@@ -190,17 +206,11 @@ class AccessControl
      */
     public function syncRolePermissions(User $actor, Role $role, array $permissionIds): void
     {
-        $current = $role->permissions()->pluck('permissions.id')->all();
-        $wanted = array_map('intval', $permissionIds);
-
-        $granted = Permission::whereIn('id', array_diff($wanted, $current))->orderBy('key')->pluck('key')->all();
-        $revoked = Permission::whereIn('id', array_diff($current, $wanted))->orderBy('key')->pluck('key')->all();
-        if (! $granted && ! $revoked) {
-            return;
-        }
-
-        DB::transaction(function () use ($actor, $role, $wanted, $granted, $revoked) {
-            $role->permissions()->sync($wanted);
+        DB::transaction(function () use ($actor, $role, $permissionIds) {
+            [$granted, $revoked] = $this->diffAndSync($role->permissions(), $permissionIds, 'key');
+            if (! $granted && ! $revoked) {
+                return;
+            }
 
             ActivityLogEntry::record($actor, ActivityAction::RolePermissionsChanged, $role, array_filter([
                 'permissions_granted' => $granted,
@@ -210,55 +220,55 @@ class AccessControl
     }
 
     /**
-     * Set or clear a Role's "requires 2FA" flag. No-op and no log entry if unchanged.
-     */
-    public function setRoleRequiresTwoFactor(User $actor, Role $role, bool $required): void
-    {
-        if ($role->requires_two_factor === $required) {
-            return;
-        }
-
-        DB::transaction(function () use ($actor, $role, $required) {
-            $role->requires_two_factor = $required;
-            $role->save();
-
-            ActivityLogEntry::record(
-                $actor,
-                $required ? ActivityAction::RoleTwoFactorRequired : ActivityAction::RoleTwoFactorNotRequired,
-                $role,
-            );
-        });
-    }
-
-    /**
      * Make the User hold exactly these Roles: one log entry naming the Roles
      * added and removed, and an email to the User. No-op if nothing changes.
      *
      * @param  array<int>  $roleIds
      */
-    public function syncUserRoles(User $actor, User $user, array $roleIds, bool $notify = true): void
+    public function syncUserRoles(User $actor, User $user, array $roleIds): void
     {
-        $current = $user->roles()->pluck('roles.id')->all();
-        $wanted = array_map('intval', $roleIds);
-
-        $added = Role::whereIn('id', array_diff($wanted, $current))->orderBy('name')->pluck('name')->all();
-        $removed = Role::whereIn('id', array_diff($current, $wanted))->orderBy('name')->pluck('name')->all();
-        if (! $added && ! $removed) {
-            return;
-        }
-
-        DB::transaction(function () use ($actor, $user, $wanted, $added, $removed) {
-            $user->roles()->sync($wanted);
+        $changed = DB::transaction(function () use ($actor, $user, $roleIds) {
+            [$added, $removed] = $this->diffAndSync($user->roles(), $roleIds, 'name');
+            if (! $added && ! $removed) {
+                return false;
+            }
 
             ActivityLogEntry::record($actor, ActivityAction::UserRolesChanged, $user, array_filter([
                 'roles_added' => $added,
                 'roles_removed' => $removed,
             ]));
+
+            return true;
         });
 
-        if ($notify) {
+        if ($changed) {
             $user->notify(new UserRolesChanged($user->roles()->orderBy('name')->pluck('name')->all()));
         }
+    }
+
+    /**
+     * Make $relation hold exactly the models with these ids. Returns the
+     * $label values of the models added and of those removed, each ordered
+     * by $label; both are empty, and nothing is written, if nothing changes.
+     *
+     * @param  array<int>  $ids
+     * @return array{0: array<string>, 1: array<string>}
+     */
+    private function diffAndSync(BelongsToMany $relation, array $ids, string $label): array
+    {
+        $related = $relation->getRelated();
+        $current = $relation->pluck($related->qualifyColumn($related->getKeyName()))->all();
+        $wanted = array_map('intval', $ids);
+
+        $labels = fn (array $keys) => $related->newQuery()->whereKey($keys)->orderBy($label)->pluck($label)->all();
+        $added = $labels(array_values(array_diff($wanted, $current)));
+        $removed = $labels(array_values(array_diff($current, $wanted)));
+
+        if ($added || $removed) {
+            $relation->sync($wanted);
+        }
+
+        return [$added, $removed];
     }
 
     /**
@@ -269,8 +279,7 @@ class AccessControl
      */
     public function effectivePermissions(User $user): Collection
     {
-        return Permission::query()
-            ->whereHas('roles.users', fn ($query) => $query->whereKey($user->getKey()))
+        return $this->effectivePermissionsQuery($user)
             ->with(['roles' => fn ($query) => $query
                 ->whereHas('users', fn ($query) => $query->whereKey($user->getKey()))
                 ->orderBy('name')])
@@ -317,13 +326,19 @@ class AccessControl
         $slot = 'access-control.permission-keys.'.$user->getKey();
 
         if (! $cache->has($slot)) {
-            $cache->set($slot, Permission::query()
-                ->whereHas('roles.users', fn ($query) => $query->whereKey($user->getKey()))
-                ->pluck('key')
-                ->all());
+            $cache->set($slot, $this->effectivePermissionsQuery($user)->pluck('key')->all());
         }
 
         return $cache->get($slot);
+    }
+
+    /**
+     * The Permissions held by any of the User's Roles.
+     */
+    private function effectivePermissionsQuery(User $user): Builder
+    {
+        return Permission::query()
+            ->whereHas('roles.users', fn ($query) => $query->whereKey($user->getKey()));
     }
 
     /**
@@ -394,7 +409,7 @@ class AccessControl
             return;
         }
 
-        $others = User::where('is_platform_admin', true)
+        $others = User::platformAdmins()
             ->where('status', AccountStatus::Approved)
             ->whereKeyNot($user->getKey())
             ->exists();
@@ -417,17 +432,17 @@ class AccessControl
     /**
      * Move $user from $from to $to and write one activity log entry, atomically.
      */
-    private function transition(User $actor, User $user, AccountStatus $from, AccountStatus $to, ActivityAction $action): void
+    private function transition(User $actor, User $user, AccountStatus $from, AccountStatus $to, ActivityAction $action, array $details = []): void
     {
         if ($user->status !== $from) {
             throw new AccessChangeRefused("{$user->name} is not {$from->value}, so this can't be done.");
         }
 
-        DB::transaction(function () use ($actor, $user, $to, $action) {
+        DB::transaction(function () use ($actor, $user, $to, $action, $details) {
             $user->status = $to;
             $user->save();
 
-            ActivityLogEntry::record($actor, $action, $user);
+            ActivityLogEntry::record($actor, $action, $user, $details);
         });
     }
 
@@ -464,16 +479,5 @@ class AccessControl
                 'status' => ['from' => $from?->value ?? 'unverified', 'to' => AccountStatus::Approved->value],
             ]);
         });
-    }
-
-    /**
-     * Whether this User must have two-factor authentication on before using
-     * routes behind the `two-factor` middleware: Platform Admins, and anyone
-     * holding a Role marked "requires 2FA".
-     */
-    public function requiresTwoFactor(User $user): bool
-    {
-        return $user->is_platform_admin
-            || $user->roles()->where('requires_two_factor', true)->exists();
     }
 }

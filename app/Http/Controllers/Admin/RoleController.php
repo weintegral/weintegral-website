@@ -85,8 +85,7 @@ class RoleController extends Controller
             'name.unique' => 'A Role with this name already exists.',
         ]);
 
-        $access->updateRole($request->user(), $role, $data['name'], $data['description']);
-        $access->setRoleRequiresTwoFactor($request->user(), $role, $request->boolean('requires_two_factor'));
+        $access->updateRole($request->user(), $role, $data['name'], $data['description'], $request->boolean('requires_two_factor'));
 
         return redirect()->route('admin.roles.show', $role)->with('status', 'The Role is saved.');
     }

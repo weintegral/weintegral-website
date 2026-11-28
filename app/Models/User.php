@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AccountStatus;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -56,6 +57,25 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isApproved(): bool
     {
         return $this->status === AccountStatus::Approved;
+    }
+
+    /**
+     * Whether this User must have two-factor authentication on before using
+     * routes behind the `two-factor` middleware: Platform Admins, and anyone
+     * holding a Role marked "requires 2FA".
+     */
+    public function requiresTwoFactor(): bool
+    {
+        return $this->is_platform_admin
+            || $this->roles()->where('requires_two_factor', true)->exists();
+    }
+
+    /**
+     * Users with the Platform Admin flag, whatever their lifecycle state.
+     */
+    public function scopePlatformAdmins(Builder $query): void
+    {
+        $query->where('is_platform_admin', true);
     }
 
     /**

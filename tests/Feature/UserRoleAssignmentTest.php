@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notifications\SignupApproved;
 use App\Notifications\UserRolesChanged;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\EnablesTwoFactor;
 use Tests\TestCase;
@@ -228,8 +229,10 @@ class UserRoleAssignmentTest extends TestCase
         Notification::assertSentTo($signup, SignupApproved::class,
             fn ($notification) => str_contains(implode(' ', $notification->toMail($signup)->introLines), 'Payroll clerk'));
         Notification::assertNotSentTo($signup, UserRolesChanged::class);
-        $this->assertDatabaseHas('activity_log', ['action' => 'user.approved', 'subject_id' => $signup->id]);
-        $this->assertDatabaseHas('activity_log', ['action' => 'user.roles_changed', 'subject_id' => $signup->id]);
+        $entries = DB::table('activity_log')->where('subject_type', 'user')->where('subject_id', $signup->id)->get();
+        $this->assertCount(1, $entries);
+        $this->assertSame('user.approved', $entries[0]->action);
+        $this->assertSame(['roles' => ['Payroll clerk']], json_decode($entries[0]->details, true));
     }
 
     public function test_approving_without_roles_still_works_and_logs_no_role_change(): void
