@@ -11,6 +11,10 @@ enum ActivityAction: string
     case UserApproved = 'user.approved';
     case UserRejected = 'user.rejected';
     case UserReturnedToPending = 'user.returned_to_pending';
+    case UserDeactivated = 'user.deactivated';
+    case UserReactivated = 'user.reactivated';
+    case PlatformAdminGranted = 'user.platform_admin_granted';
+    case PlatformAdminRemoved = 'user.platform_admin_removed';
 
     public function label(): string
     {
@@ -18,6 +22,10 @@ enum ActivityAction: string
             self::UserApproved => 'Approved',
             self::UserRejected => 'Rejected',
             self::UserReturnedToPending => 'Moved back to Pending',
+            self::UserDeactivated => 'Deactivated',
+            self::UserReactivated => 'Reactivated',
+            self::PlatformAdminGranted => 'Made Platform Admin',
+            self::PlatformAdminRemoved => 'Removed as Platform Admin',
         };
     }
 }
