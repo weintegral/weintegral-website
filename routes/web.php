@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AboutController;
+use App\Http\Controllers\AccountStatusController;
 use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\ManagementController;
 use App\Http\Controllers\ResourceController;
@@ -90,6 +91,24 @@ Route::get('/job-portals', [ResourceController::class, 'jobPortalAction'])->name
 Route::get('/client-list', [ResourceController::class, 'clientAction'])->name('clientListPage');
 
 Route::get('/job-groups', [ResourceController::class, 'jobGroupsAction'])->name('jobGroupListPage');
+
+/*
+|--------------------------------------------------------------------------
+| Signed-in Area
+|--------------------------------------------------------------------------
+|
+| Fortify registers /login, /register, /forgot-password and the rest.
+| Everything gated sits behind `approved`, which sends any User who isn't
+| Approved to the account status page and nowhere else.
+|
+*/
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/account-status', AccountStatusController::class)->name('account.status');
+
+    Route::middleware('approved')->group(function () {
+        Route::view('/dashboard', 'dashboard.index')->name('dashboard');
+    });
+});
 
 /*
 |--------------------------------------------------------------------------
