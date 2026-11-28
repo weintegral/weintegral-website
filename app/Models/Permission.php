@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * An admin-defined Permission. Its key (lowercase dotted, e.g. payroll.edit)
@@ -18,6 +19,11 @@ class Permission extends Model
     public const KEY_FORMAT = '/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/';
 
     protected $guarded = ['id'];
+
+    public function roles(): BelongsToMany
+    {
+        return $this->belongsToMany(Role::class);
+    }
 
     /**
      * Whether code checks this key, i.e. it is listed in config('permissions.in_use').

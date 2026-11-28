@@ -14,6 +14,12 @@ enum ActivityAction: string
     case PermissionCreated = 'permission.created';
     case PermissionUpdated = 'permission.updated';
     case PermissionDeleted = 'permission.deleted';
+    case RoleCreated = 'role.created';
+    case RoleUpdated = 'role.updated';
+    case RoleTwoFactorRequired = 'role.two_factor_required';
+    case RoleTwoFactorNotRequired = 'role.two_factor_not_required';
+    case RolePermissionsChanged = 'role.permissions_changed';
+    case RoleDeleted = 'role.deleted';
 
     public function label(): string
     {
@@ -24,6 +30,12 @@ enum ActivityAction: string
             self::PermissionCreated => 'Permission created',
             self::PermissionUpdated => 'Permission edited',
             self::PermissionDeleted => 'Permission deleted',
+            self::RoleCreated => 'Role created',
+            self::RoleUpdated => 'Role edited',
+            self::RoleTwoFactorRequired => 'Role now requires 2FA',
+            self::RoleTwoFactorNotRequired => 'Role no longer requires 2FA',
+            self::RolePermissionsChanged => 'Role Permissions changed',
+            self::RoleDeleted => 'Role deleted',
         };
     }
 }

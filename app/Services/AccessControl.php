@@ -7,6 +7,7 @@ use App\Enums\ActivityAction;
 use App\Exceptions\AccessChangeRefused;
 use App\Models\ActivityLogEntry;
 use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
 use App\Notifications\SignupApproved;
 use App\Notifications\SignupAwaitingApproval;
@@ -113,7 +114,110 @@ class AccessControl
         DB::transaction(function () use ($actor, $permission) {
             ActivityLogEntry::record($actor, ActivityAction::PermissionDeleted, $permission);
 
+            $permission->roles()->detach();
             $permission->delete();
+        });
+    }
+
+    /**
+     * Create a Role. It holds no Permissions and doesn't require 2FA until changed.
+     */
+    public function createRole(User $actor, string $name, string $description): Role
+    {
+        return DB::transaction(function () use ($actor, $name, $description) {
+            $role = Role::create(['name' => $name, 'description' => $description]);
+
+            ActivityLogEntry::record($actor, ActivityAction::RoleCreated, $role, ['description' => $description]);
+
+            return $role;
+        });
+    }
+
+    /**
+     * Rename a Role and/or change its description. No-op and no log entry if unchanged.
+     */
+    public function updateRole(User $actor, Role $role, string $name, string $description): void
+    {
+        $changes = [];
+        foreach (['name' => $name, 'description' => $description] as $field => $value) {
+            if ($role->{$field} !== $value) {
+                $changes[$field] = ['from' => $role->{$field}, 'to' => $value];
+            }
+        }
+        if (! $changes) {
+            return;
+        }
+
+        DB::transaction(function () use ($actor, $role, $name, $description, $changes) {
+            $role->name = $name;
+            $role->description = $description;
+            $role->save();
+
+            ActivityLogEntry::record($actor, ActivityAction::RoleUpdated, $role, $changes);
+        });
+    }
+
+    /**
+     * Delete a Role. Every User who held it loses it, and so its Permissions.
+     */
+    public function deleteRole(User $actor, Role $role): void
+    {
+        DB::transaction(function () use ($actor, $role) {
+            ActivityLogEntry::record($actor, ActivityAction::RoleDeleted, $role, [
+                'users_affected' => $role->users()->count(),
+            ]);
+
+            $role->users()->detach();
+            $role->permissions()->detach();
+            $role->delete();
+        });
+    }
+
+    /**
+     * Make the Role hold exactly these Permissions: one log entry listing the
+     * keys granted and revoked. No-op and no log entry if nothing changes.
+     *
+     * @param  array<int>  $permissionIds
+     */
+    public function syncRolePermissions(User $actor, Role $role, array $permissionIds): void
+    {
+        $current = $role->permissions()->pluck('permissions.id')->all();
+        $wanted = array_map('intval', $permissionIds);
+
+        $granted = Permission::whereIn('id', array_diff($wanted, $current))->orderBy('key')->pluck('key')->all();
+        $revoked = Permission::whereIn('id', array_diff($current, $wanted))->orderBy('key')->pluck('key')->all();
+        if (! $granted && ! $revoked) {
+            return;
+        }
+
+        DB::transaction(function () use ($actor, $role, $wanted, $granted, $revoked) {
+            $role->permissions()->sync($wanted);
+
+            ActivityLogEntry::record($actor, ActivityAction::RolePermissionsChanged, $role, array_filter([
+                'permissions_granted' => $granted,
+                'permissions_revoked' => $revoked,
+            ]));
+        });
+    }
+
+    /**
+     * Set or clear a Role's "requires 2FA" flag. No-op and no log entry if unchanged.
+     */
+    public function setRoleRequiresTwoFactor(User $actor, Role $role, bool $required): void
+    {
+        if ($role->requires_two_factor === $required) {
+            return;
+        }
+
+        DB::transaction(function () use ($actor, $role, $required) {
+            $role->requires_two_factor = $required;
+            $role->save();
+
+            ActivityLogEntry::record(
+                $actor,
+                $required ? ActivityAction::RoleTwoFactorRequired : ActivityAction::RoleTwoFactorNotRequired,
+                $role,
+            );
         });
     }
 

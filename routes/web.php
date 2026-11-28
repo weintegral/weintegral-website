@@ -4,6 +4,7 @@ use App\Http\Controllers\AboutController;
 use App\Http\Controllers\AccountStatusController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\PermissionController;
+use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SignupController;
 use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\ManagementController;
@@ -120,6 +121,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('/signups/{user}/reject', [SignupController::class, 'reject'])->name('signups.reject');
             Route::post('/signups/{user}/return-to-pending', [SignupController::class, 'returnToPending'])->name('signups.return');
             Route::resource('permissions', PermissionController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::resource('roles', RoleController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::put('/roles/{role}/permissions', [RoleController::class, 'updatePermissions'])->name('roles.permissions');
             Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity.index');
         });
     });
