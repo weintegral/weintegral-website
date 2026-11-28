@@ -50,6 +50,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'email_verified_at' => 'datetime',
         'status' => AccountStatus::class,
         'is_platform_admin' => 'boolean',
+        'session_version' => 'integer',
     ];
 
     public function isApproved(): bool

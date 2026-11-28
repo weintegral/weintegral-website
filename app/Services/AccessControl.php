@@ -327,9 +327,11 @@ class AccessControl
     }
 
     /**
-     * Deactivate an Approved User. The gate refuses their existing sessions
-     * on the next request, and cycling the remember token voids remember-me
-     * cookies. An admin can't deactivate themselves or the last Platform Admin.
+     * Deactivate an Approved User. Bumping their session version ends every
+     * existing session on its next request (see EndRevokedSessions), even
+     * after a later reactivation, and cycling the remember token voids
+     * remember-me cookies. A Platform Admin can't deactivate themselves or
+     * the last Platform Admin.
      */
     public function deactivate(User $actor, User $user): void
     {
@@ -340,6 +342,7 @@ class AccessControl
         $this->refuseIfLastPlatformAdmin($user, "{$user->name} is the last Platform Admin, so they can't be deactivated.");
 
         $user->setRememberToken(Str::random(60));
+        $user->session_version++;
         $this->transition($actor, $user, AccountStatus::Approved, AccountStatus::Deactivated, ActivityAction::UserDeactivated);
     }
 

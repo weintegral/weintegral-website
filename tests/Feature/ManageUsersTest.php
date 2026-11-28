@@ -99,7 +99,8 @@ class ManageUsersTest extends TestCase
         $this->resumeSessionOf($admin)->post("/dashboard/users/{$user->id}/deactivate")
             ->assertRedirect("/dashboard/users/{$user->id}");
 
-        $this->resumeSessionOf($user)->get('/dashboard')->assertRedirect('/account-status');
+        $this->resumeSessionOf($user)->get('/dashboard')->assertRedirect('/login');
+        $this->assertGuest();
         $this->assertDatabaseHas('users', ['id' => $user->id, 'status' => 'deactivated']);
         $this->assertDatabaseHas('activity_log', [
             'actor_id' => $admin->id,
@@ -108,6 +109,51 @@ class ManageUsersTest extends TestCase
             'subject_id' => $user->id,
             'subject_name' => 'Jane Doe',
         ]);
+    }
+
+    public static function signedInRoutes(): array
+    {
+        return [
+            'dashboard' => ['GET', '/dashboard'],
+            'profile' => ['GET', '/profile'],
+            'account status' => ['GET', '/account-status'],
+            'profile information' => ['PUT', '/user/profile-information'],
+            'password' => ['PUT', '/user/password'],
+            'enable 2FA' => ['POST', '/user/two-factor-authentication'],
+            'recovery codes' => ['GET', '/user/two-factor-recovery-codes'],
+            'confirm password' => ['GET', '/user/confirm-password'],
+        ];
+    }
+
+    #[DataProvider('signedInRoutes')]
+    public function test_deactivating_a_user_ends_their_existing_session_on_every_signed_in_route(string $method, string $uri): void
+    {
+        $admin = $this->platformAdmin();
+        $user = $this->userIn('approved');
+
+        $this->resumeSessionOf($admin)->post("/dashboard/users/{$user->id}/deactivate");
+
+        $this->resumeSessionOf($user)->call($method, $uri)->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
+    public function test_a_session_ended_by_deactivation_stays_ended_after_reactivation(): void
+    {
+        $admin = $this->platformAdmin();
+        $user = $this->userIn('approved', ['email' => 'jane@example.com']);
+        $this->post('/login', ['email' => 'jane@example.com', 'password' => 'password']);
+        $janesSession = session()->all();
+        $this->get('/dashboard')->assertOk();
+
+        $this->resumeSessionOf($admin)->post("/dashboard/users/{$user->id}/deactivate");
+        $this->resumeSessionOf($admin)->post("/dashboard/users/{$user->id}/reactivate");
+
+        $this->app['auth']->forgetGuards();
+        $this->flushSession()->withSession($janesSession)->get('/dashboard')->assertRedirect('/login');
+        $this->assertGuest();
+
+        $this->post('/login', ['email' => 'jane@example.com', 'password' => 'password']);
+        $this->get('/dashboard')->assertOk();
     }
 
     public function test_deactivating_a_user_ends_their_remember_me_login(): void

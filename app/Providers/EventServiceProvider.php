@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Listeners\MarkSignupPending;
+use App\Listeners\StampSessionVersion;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
@@ -22,6 +24,9 @@ class EventServiceProvider extends ServiceProvider
         ],
         Verified::class => [
             MarkSignupPending::class,
+        ],
+        Login::class => [
+            StampSessionVersion::class,
         ],
     ];
 

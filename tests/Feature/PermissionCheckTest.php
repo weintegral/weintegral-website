@@ -183,7 +183,11 @@ class PermissionCheckTest extends TestCase
         $other->forceFill(['is_platform_admin' => true])->save();
         $this->actingAs($this->admin)->post("/dashboard/users/{$other->id}/deactivate")->assertSessionHasNoErrors();
 
-        $this->actingAs($other->fresh())->get(self::GUARDED)->assertForbidden();
+        // Deactivation ended their old sessions, so they sign in afresh.
+        $this->app['auth']->forgetGuards();
+        $this->flushSession()->post('/login', ['email' => $other->email, 'password' => 'password']);
+        $this->get(self::GUARDED)->assertForbidden();
+        $this->assertAuthenticatedAs($other);
     }
 
     public function test_a_guest_is_sent_to_sign_in(): void

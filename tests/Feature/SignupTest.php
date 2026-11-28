@@ -98,6 +98,19 @@ class SignupTest extends TestCase
         $this->assertSame(1, User::count());
     }
 
+    public function test_repeated_signups_from_one_address_are_rate_limited(): void
+    {
+        Notification::fake();
+
+        foreach (range(1, 5) as $attempt) {
+            $this->signUp("jane{$attempt}@example.com")->assertRedirect();
+            $this->post('/logout');
+        }
+
+        $this->signUp('jane6@example.com')->assertStatus(429);
+        $this->assertDatabaseMissing('users', ['email' => 'jane6@example.com']);
+    }
+
     private function verificationUrl(User $user): string
     {
         return URL::temporarySignedRoute('verification.verify', now()->addHour(), [

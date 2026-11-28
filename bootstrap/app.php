@@ -23,7 +23,16 @@ $app =  Application::configure(basePath: $_ENV['APP_BASE_PATH'] ?? dirname(__DIR
         health: '/up'
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // Add your custom middleware configuration here
+        // These groups replace App\Http\Kernel::$middlewareGroups, so web
+        // middleware is added here. Ends sessions revoked by deactivation,
+        // before any `auth` middleware decides who is signed in.
+        $middleware->web(append: [
+            \App\Http\Middleware\EndRevokedSessions::class,
+        ]);
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            prepend: \App\Http\Middleware\EndRevokedSessions::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // This integrates Sentry with the exception handler

@@ -112,11 +112,15 @@ return [
     | every email and IP address combination. However, if you would like to
     | specify a custom rate limiter to call then you may specify it here.
     |
+    | `register` isn't a Fortify option: FortifyServiceProvider attaches it to
+    | POST /register itself, since Fortify doesn't throttle signups.
+    |
     */
 
     'limiters' => [
         'login' => 'login',
         'two-factor' => 'two-factor',
+        'register' => 'register',
     ],
 
     /*
