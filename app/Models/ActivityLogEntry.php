@@ -9,7 +9,8 @@ use LogicException;
 
 /**
  * One entry in the append-only activity log. Written only by
- * App\Services\AccessControl through record(); never updated or deleted.
+ * App\Services\AccessControl and App\Services\Workbook through record();
+ * never updated or deleted.
  *
  * @property ActivityAction $action
  */
@@ -45,9 +46,9 @@ class ActivityLogEntry extends Model
     /**
      * Append one entry. The actor is the User who made the change, or a
      * system actor's name (such as "artisan") with no actor id. The subject
-     * is any model (User, Role, Permission); its type is the singular table
-     * name and its name is snapshotted from `name`, or `key` for models
-     * without a name, unless $subjectName is given.
+     * is any model (User, Role, Permission, Vendor); its type is the
+     * singular table name and its name is snapshotted from `name`, or `key`
+     * for models without a name, unless $subjectName is given.
      */
     public static function record(
         User|string $actor,

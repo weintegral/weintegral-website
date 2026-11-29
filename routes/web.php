@@ -11,6 +11,7 @@ use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\ManagementController;
 use App\Http\Controllers\ResourceController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\Workbook\VendorController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -140,6 +141,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::put('/roles/{role}/permissions', [RoleController::class, 'updatePermissions'])->name('roles.permissions');
 
                 Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity.index');
+            });
+
+            // Workbook: mixed audience, so access is per route by Permission.
+            // Platform Admins pass every check through the Gate `before` hook.
+            Route::prefix('dashboard')->name('workbook.')->group(function () {
+                Route::middleware('can:workbook.manage')->group(function () {
+                    Route::resource('vendors', VendorController::class)->only(['index', 'store', 'show', 'update']);
+                });
             });
         });
     });
