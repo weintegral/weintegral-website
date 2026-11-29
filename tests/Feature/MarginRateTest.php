@@ -113,10 +113,10 @@ class MarginRateTest extends TestCase
         $consultant = $this->userIn('approved');
         $this->addEntry($consultant->id, $this->addVendor('Acme Corp'), '1000.00');
         $entry = $this->latestEntryId();
-        $staff = $this->userWithPermissions(['workbook.manage']);
+        $manager = $this->userWithPermissions(['workbook.manage']);
         $nobody = $this->userIn('approved');
 
-        foreach ([$staff, $nobody, $consultant] as $user) {
+        foreach ([$manager, $nobody, $consultant] as $user) {
             $this->actingAs($user)->get('/dashboard/margin-rate')->assertForbidden();
             $this->actingAs($user)->put('/dashboard/margin-rate', ['margin_rate' => '5'])->assertForbidden();
             $this->actingAs($user)->put("/dashboard/workbook/{$entry}/margin-rate", ['margin_rate' => '5'])->assertForbidden();
@@ -161,11 +161,11 @@ class MarginRateTest extends TestCase
     public function test_platform_admins_reach_the_default_margin_rate_from_the_dashboard_and_workbook(): void
     {
         $this->vendorsExist();
-        $staff = $this->userWithPermissions(['workbook.manage']);
+        $manager = $this->userWithPermissions(['workbook.manage']);
 
         $this->actingAs($this->admin)->get('/dashboard')->assertSee(route('workbook.margin-rate.edit'));
         $this->actingAs($this->admin)->get('/dashboard/workbook')->assertSee(route('workbook.margin-rate.edit'));
-        $this->actingAs($staff)->get('/dashboard')->assertDontSee(route('workbook.margin-rate.edit'));
+        $this->actingAs($manager)->get('/dashboard')->assertDontSee(route('workbook.margin-rate.edit'));
     }
 
     public function test_the_default_margin_rate_must_be_from_0_to_100_percent(): void

@@ -156,7 +156,7 @@ class WorkbookFilterTest extends TestCase
             ->assertSee('$101.00');
     }
 
-    public function test_staff_who_cannot_see_the_workbook_cannot_filter_it(): void
+    public function test_users_who_cannot_see_the_workbook_cannot_filter_it(): void
     {
         $jane = $this->userIn('approved', ['name' => 'Jane Doe']);
 

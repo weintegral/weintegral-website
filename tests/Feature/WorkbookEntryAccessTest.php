@@ -8,7 +8,7 @@ use Tests\Concerns\EnablesTwoFactor;
 use Tests\TestCase;
 
 /**
- * Editing and deleting Workbook entries, and staff access to the Workbook
+ * Editing and deleting Workbook entries, and Users' access to the Workbook
  * through the workbook.* Permissions: workbook.manage to add and edit,
  * workbook.delete to delete, workbook.view_revenue to see Margin. Platform
  * Admins can do everything. Everything is set up and observed over HTTP.
@@ -143,49 +143,49 @@ class WorkbookEntryAccessTest extends TestCase
 
     public function test_a_user_with_workbook_manage_adds_and_edits_entries_but_cannot_delete_them(): void
     {
-        $staff = $this->userWithPermissions(['workbook.manage'], ['name' => 'Sue Staff']);
+        $manager = $this->userWithPermissions(['workbook.manage'], ['name' => 'Mo Manager']);
         $jane = $this->userIn('approved', ['name' => 'Jane Doe']);
         $acme = $this->addVendor('Acme Corp');
 
-        $this->actingAs($staff)->get('/dashboard/workbook')->assertOk()->assertSee('New Workbook entry');
-        $this->actingAs($staff)
+        $this->actingAs($manager)->get('/dashboard/workbook')->assertOk()->assertSee('New Workbook entry');
+        $this->actingAs($manager)
             ->post('/dashboard/workbook', $this->entryInput($jane->id, $acme))
             ->assertRedirect('/dashboard/workbook')
             ->assertSessionHasNoErrors();
 
-        $html = $this->actingAs($staff)->get('/dashboard/workbook')->getContent();
+        $html = $this->actingAs($manager)->get('/dashboard/workbook')->getContent();
         preg_match('#workbook/(\d+)/edit#', $html, $match);
         $entryId = (int) $match[1];
 
-        $this->actingAs($staff)->get("/dashboard/workbook/{$entryId}/edit")
+        $this->actingAs($manager)->get("/dashboard/workbook/{$entryId}/edit")
             ->assertOk()
             ->assertSee('Save entry')
             ->assertDontSee('Delete entry')
             ->assertDontSee('name="_method" value="DELETE"', false);
-        $this->actingAs($staff)
+        $this->actingAs($manager)
             ->put("/dashboard/workbook/{$entryId}", $this->entryInput($jane->id, $acme, ['vendor_amount' => '400.00']))
             ->assertSessionHasNoErrors();
-        $this->actingAs($staff)->delete("/dashboard/workbook/{$entryId}")->assertForbidden();
+        $this->actingAs($manager)->delete("/dashboard/workbook/{$entryId}")->assertForbidden();
 
         $this->actingAs($this->admin)->get('/dashboard/workbook')->assertSeeInOrder(['Jane Doe', '$400.00']);
         $this->actingAs($this->admin)->get('/dashboard/activity')
-            ->assertSeeInOrder(['Sue Staff', 'Workbook entry edited', 'Sue Staff', 'Workbook entry added']);
+            ->assertSeeInOrder(['Mo Manager', 'Workbook entry edited', 'Mo Manager', 'Workbook entry added']);
     }
 
     public function test_a_user_with_workbook_delete_deletes_entries(): void
     {
-        $staff = $this->userWithPermissions(['workbook.delete'], ['name' => 'Dan Deleter']);
+        $deleter = $this->userWithPermissions(['workbook.delete'], ['name' => 'Dan Deleter']);
         $jane = $this->userIn('approved', ['name' => 'Jane Doe']);
         $acme = $this->addVendor('Acme Corp');
         $entryId = $this->addEntry($jane->id, $acme, '1000.00');
 
-        $this->actingAs($staff)->get('/dashboard/workbook')->assertOk()->assertSee(route('workbook.entries.edit', $entryId));
-        $this->actingAs($staff)->get("/dashboard/workbook/{$entryId}/edit")
+        $this->actingAs($deleter)->get('/dashboard/workbook')->assertOk()->assertSee(route('workbook.entries.edit', $entryId));
+        $this->actingAs($deleter)->get("/dashboard/workbook/{$entryId}/edit")
             ->assertOk()
             ->assertSee('Yes, delete entry')
             ->assertDontSee('Save entry');
 
-        $this->actingAs($staff)->delete("/dashboard/workbook/{$entryId}")->assertRedirect('/dashboard/workbook');
+        $this->actingAs($deleter)->delete("/dashboard/workbook/{$entryId}")->assertRedirect('/dashboard/workbook');
 
         $this->actingAs($this->admin)->get('/dashboard/workbook')->assertSee('There are no Workbook entries yet.');
         $this->actingAs($this->admin)->get('/dashboard/activity')->assertSeeInOrder(['Dan Deleter', 'Workbook entry deleted']);
@@ -193,40 +193,40 @@ class WorkbookEntryAccessTest extends TestCase
 
     public function test_a_user_with_only_workbook_delete_cannot_add_or_edit_entries(): void
     {
-        $staff = $this->userWithPermissions(['workbook.delete']);
+        $deleter = $this->userWithPermissions(['workbook.delete']);
         $jane = $this->userIn('approved');
         $acme = $this->addVendor('Acme Corp');
         $entryId = $this->addEntry($jane->id, $acme, '1000.00');
 
-        $this->actingAs($staff)->get('/dashboard/workbook')->assertDontSee('New Workbook entry');
-        $this->actingAs($staff)->post('/dashboard/workbook', $this->entryInput($jane->id, $acme))->assertForbidden();
-        $this->actingAs($staff)->put("/dashboard/workbook/{$entryId}", $this->entryInput($jane->id, $acme, ['vendor_amount' => '5.00']))->assertForbidden();
+        $this->actingAs($deleter)->get('/dashboard/workbook')->assertDontSee('New Workbook entry');
+        $this->actingAs($deleter)->post('/dashboard/workbook', $this->entryInput($jane->id, $acme))->assertForbidden();
+        $this->actingAs($deleter)->put("/dashboard/workbook/{$entryId}", $this->entryInput($jane->id, $acme, ['vendor_amount' => '5.00']))->assertForbidden();
 
         $this->actingAs($this->admin)->get('/dashboard/workbook')->assertSee('$1,000.00')->assertDontSee('$5.00');
     }
 
     public function test_a_user_with_manage_and_delete_does_both(): void
     {
-        $staff = $this->userWithPermissions(['workbook.manage', 'workbook.delete']);
+        $managerAndDeleter = $this->userWithPermissions(['workbook.manage', 'workbook.delete']);
         $jane = $this->userIn('approved');
         $acme = $this->addVendor('Acme Corp');
         $entryId = $this->addEntry($jane->id, $acme, '1000.00');
 
-        $this->actingAs($staff)->get("/dashboard/workbook/{$entryId}/edit")
+        $this->actingAs($managerAndDeleter)->get("/dashboard/workbook/{$entryId}/edit")
             ->assertSee('Save entry')
             ->assertSee('Yes, delete entry');
-        $this->actingAs($staff)->delete("/dashboard/workbook/{$entryId}")->assertRedirect('/dashboard/workbook');
+        $this->actingAs($managerAndDeleter)->delete("/dashboard/workbook/{$entryId}")->assertRedirect('/dashboard/workbook');
     }
 
-    public function test_staff_without_workbook_view_revenue_see_no_margin(): void
+    public function test_users_without_workbook_view_revenue_see_no_margin(): void
     {
-        $staff = $this->userWithPermissions(['workbook.manage', 'workbook.delete']);
+        $manager = $this->userWithPermissions(['workbook.manage', 'workbook.delete']);
         $jane = $this->userIn('approved', ['name' => 'Jane Doe']);
         $acme = $this->addVendor('Acme Corp');
         $entryId = $this->addEntry($jane->id, $acme, '1000.00');
         $this->addEntry($jane->id, $acme, '12.33');
 
-        $this->actingAs($staff)->get('/dashboard/workbook')
+        $this->actingAs($manager)->get('/dashboard/workbook')
             ->assertSeeInOrder(['Vendor amount', 'Consultant payout'])
             ->assertDontSee('>Margin</th>', false)
             ->assertSeeInOrder(['$1,000.00', '$800.00'])
@@ -234,18 +234,18 @@ class WorkbookEntryAccessTest extends TestCase
             ->assertSeeInOrder(['Total', '$1,012.33', '$809.86'])
             ->assertDontSee('$202.47')
             ->assertDontSee('Margin rate is');
-        $this->actingAs($staff)->get("/dashboard/workbook/{$entryId}/edit")->assertDontSee('Margin rate is');
+        $this->actingAs($manager)->get("/dashboard/workbook/{$entryId}/edit")->assertDontSee('Margin rate is');
     }
 
     public function test_workbook_view_revenue_shows_the_margin_column_and_total(): void
     {
-        $staff = $this->userWithPermissions(['workbook.manage', 'workbook.view_revenue']);
+        $revenueViewer = $this->userWithPermissions(['workbook.manage', 'workbook.view_revenue']);
         $jane = $this->userIn('approved', ['name' => 'Jane Doe']);
         $acme = $this->addVendor('Acme Corp');
         $this->addEntry($jane->id, $acme, '1000.00');
         $this->addEntry($jane->id, $acme, '12.33');
 
-        foreach ([$staff, $this->admin] as $user) {
+        foreach ([$revenueViewer, $this->admin] as $user) {
             $this->actingAs($user)->get('/dashboard/workbook')
                 ->assertSeeInOrder(['Vendor amount', 'Margin', 'Consultant payout'])
                 ->assertSee('>Margin</th>', false)
@@ -256,9 +256,9 @@ class WorkbookEntryAccessTest extends TestCase
 
     public function test_workbook_view_revenue_alone_does_not_open_the_workbook(): void
     {
-        $staff = $this->userWithPermissions(['workbook.view_revenue']);
+        $revenueViewer = $this->userWithPermissions(['workbook.view_revenue']);
 
-        $this->actingAs($staff)->get('/dashboard/workbook')->assertForbidden();
+        $this->actingAs($revenueViewer)->get('/dashboard/workbook')->assertForbidden();
     }
 
     public function test_a_user_with_no_workbook_permission_cannot_reach_the_workbook(): void

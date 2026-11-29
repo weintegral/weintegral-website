@@ -9,7 +9,7 @@ use Tests\TestCase;
 
 /**
  * The Vendors page: a Platform Admin, or a User whose Role holds
- * workbook.manage, lists, adds and renames Vendors. Staff access is set up
+ * workbook.manage, lists, adds and renames Vendors. Permissions are set up
  * the way a Platform Admin would, over HTTP.
  */
 class VendorManagementTest extends TestCase
@@ -136,26 +136,26 @@ class VendorManagementTest extends TestCase
 
     public function test_a_user_with_workbook_manage_adds_and_renames_vendors(): void
     {
-        $staff = $this->userWithPermissions(['workbook.manage'], ['name' => 'Sam Staff']);
+        $manager = $this->userWithPermissions(['workbook.manage'], ['name' => 'Mo Manager']);
 
-        $this->actingAs($staff)->get('/dashboard/vendors')->assertOk();
-        $id = $this->addVendor($staff, 'Acme Crop');
+        $this->actingAs($manager)->get('/dashboard/vendors')->assertOk();
+        $id = $this->addVendor($manager, 'Acme Crop');
 
-        $this->actingAs($staff)->get("/dashboard/vendors/{$id}")->assertOk();
-        $this->actingAs($staff)
+        $this->actingAs($manager)->get("/dashboard/vendors/{$id}")->assertOk();
+        $this->actingAs($manager)
             ->put("/dashboard/vendors/{$id}", ['name' => 'Acme Corp'])
             ->assertRedirect('/dashboard/vendors');
 
-        $this->actingAs($staff)->get('/dashboard/vendors')->assertSee('Acme Corp')->assertDontSee('Acme Crop');
-        $this->assertDatabaseHas('activity_log', ['actor_name' => 'Sam Staff', 'action' => 'vendor.added']);
-        $this->assertDatabaseHas('activity_log', ['actor_name' => 'Sam Staff', 'action' => 'vendor.renamed']);
+        $this->actingAs($manager)->get('/dashboard/vendors')->assertSee('Acme Corp')->assertDontSee('Acme Crop');
+        $this->assertDatabaseHas('activity_log', ['actor_name' => 'Mo Manager', 'action' => 'vendor.added']);
+        $this->assertDatabaseHas('activity_log', ['actor_name' => 'Mo Manager', 'action' => 'vendor.renamed']);
     }
 
     public function test_a_user_with_workbook_manage_does_not_see_the_platform_admin_sections(): void
     {
-        $staff = $this->userWithPermissions(['workbook.manage']);
+        $manager = $this->userWithPermissions(['workbook.manage']);
 
-        $this->actingAs($staff)->get('/dashboard/vendors')
+        $this->actingAs($manager)->get('/dashboard/vendors')
             ->assertOk()
             ->assertDontSee(route('admin.users.index'))
             ->assertDontSee(route('admin.roles.index'));
@@ -188,12 +188,12 @@ class VendorManagementTest extends TestCase
 
     public function test_the_dashboard_links_to_vendors_for_platform_admins_and_workbook_managers_only(): void
     {
-        $staff = $this->userWithPermissions(['workbook.manage']);
+        $manager = $this->userWithPermissions(['workbook.manage']);
         $nobody = $this->userIn('approved');
 
         $this->actingAs($this->admin)->get('/dashboard')->assertSee(route('workbook.vendors.index'));
 
-        $this->actingAs($staff)->get('/dashboard')
+        $this->actingAs($manager)->get('/dashboard')
             ->assertSee(route('workbook.vendors.index'))
             ->assertDontSee('No tools are assigned to you yet');
 
