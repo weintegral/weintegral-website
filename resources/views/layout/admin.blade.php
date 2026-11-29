@@ -14,6 +14,7 @@
         ['label' => 'Roles', 'route' => 'admin.roles.index', 'active' => 'admin.roles.*'],
         ['label' => 'Permissions', 'route' => 'admin.permissions.index', 'active' => 'admin.permissions.*'],
         ['label' => 'Activity log', 'route' => 'admin.activity.index', 'active' => 'admin.activity.*'],
+        ['label' => 'Workbook', 'route' => 'workbook.entries.index', 'active' => 'workbook.entries.*'],
         ['label' => 'Vendors', 'route' => 'workbook.vendors.index', 'active' => 'workbook.vendors.*'],
     ];
 @endphp

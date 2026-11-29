@@ -12,6 +12,7 @@
                 <li><a href="{{ route('admin.roles.index') }}" class="font-medium text-sage hover:underline">Roles</a></li>
                 <li><a href="{{ route('admin.permissions.index') }}" class="font-medium text-sage hover:underline">Permissions</a></li>
                 <li><a href="{{ route('admin.activity.index') }}" class="font-medium text-sage hover:underline">Activity log</a></li>
+                <li><a href="{{ route('workbook.entries.index') }}" class="font-medium text-sage hover:underline">Workbook</a></li>
                 <li><a href="{{ route('workbook.vendors.index') }}" class="font-medium text-sage hover:underline">Vendors</a></li>
             </ul>
         @elsecan('workbook.manage')

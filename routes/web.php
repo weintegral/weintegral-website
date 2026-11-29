@@ -12,6 +12,7 @@ use App\Http\Controllers\ManagementController;
 use App\Http\Controllers\ResourceController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\Workbook\VendorController;
+use App\Http\Controllers\Workbook\WorkbookEntryController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -148,6 +149,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::prefix('dashboard')->name('workbook.')->group(function () {
                 Route::middleware('can:workbook.manage')->group(function () {
                     Route::resource('vendors', VendorController::class)->only(['index', 'store', 'show', 'update']);
+                });
+
+                // Workbook entries: Platform Admin only until staff Permissions apply.
+                Route::middleware('platform-admin')->group(function () {
+                    Route::get('/workbook', [WorkbookEntryController::class, 'index'])->name('entries.index');
+                    Route::post('/workbook', [WorkbookEntryController::class, 'store'])->name('entries.store');
                 });
             });
         });
