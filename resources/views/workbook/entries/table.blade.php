@@ -4,6 +4,7 @@
       $columns  list of App\Enums\WorkbookColumn to show, in order
       $totals   App\Support\WorkbookTotals for $entries
       $empty    text shown when there are no entries
+      $labels   optional header overrides, keyed by column value
 --}}
 @if($entries->isEmpty())
     <p class="rounded-2xl border border-border bg-surface px-5 py-8 text-center text-[14.5px] text-muted-foreground">{{ $empty }}</p>
@@ -13,7 +14,7 @@
             <thead class="border-b border-border bg-soft text-[13px] text-muted-foreground">
                 <tr>
                     @foreach($columns as $column)
-                        <th scope="col" @class(['px-5 py-3 font-medium', 'text-right' => $column->isAmount()])>{{ $column->label() }}</th>
+                        <th scope="col" @class(['px-5 py-3 font-medium', 'text-right' => $column->isAmount()])>{{ ($labels ?? [])[$column->value] ?? $column->label() }}</th>
                     @endforeach
                 </tr>
             </thead>
