@@ -13,6 +13,7 @@ use App\Http\Controllers\ResourceController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\Workbook\DefaultMarginRateController;
 use App\Http\Controllers\Workbook\EntryMarginRateController;
+use App\Http\Controllers\Workbook\MyWorkbookController;
 use App\Http\Controllers\Workbook\VendorController;
 use App\Http\Controllers\Workbook\WorkbookEntryController;
 use Illuminate\Support\Facades\Route;
@@ -152,6 +153,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::middleware('can:workbook.manage')->group(function () {
                     Route::resource('vendors', VendorController::class)->only(['index', 'store', 'show', 'update']);
                 });
+
+                // My Workbook: a Consultant's own entries. Registered before any
+                // /workbook/{entry} route so "mine" isn't taken for an entry.
+                Route::get('/workbook/mine', MyWorkbookController::class)->middleware('can:workbook.view_own')->name('mine');
 
                 // Workbook entries: Platform Admin only until staff Permissions apply.
                 Route::middleware('platform-admin')->group(function () {
