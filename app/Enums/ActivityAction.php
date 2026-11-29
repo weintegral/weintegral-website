@@ -28,6 +28,8 @@ enum ActivityAction: string
     case VendorAdded = 'vendor.added';
     case VendorRenamed = 'vendor.renamed';
     case WorkbookEntryAdded = 'workbook_entry.added';
+    case WorkbookEntryUpdated = 'workbook_entry.updated';
+    case WorkbookEntryDeleted = 'workbook_entry.deleted';
 
     public function label(): string
     {
@@ -52,6 +54,8 @@ enum ActivityAction: string
             self::VendorAdded => 'Vendor added',
             self::VendorRenamed => 'Vendor renamed',
             self::WorkbookEntryAdded => 'Workbook entry added',
+            self::WorkbookEntryUpdated => 'Workbook entry edited',
+            self::WorkbookEntryDeleted => 'Workbook entry deleted',
         };
     }
 }

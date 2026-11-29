@@ -192,27 +192,18 @@ class WorkbookEntryTest extends TestCase
         $this->assertDatabaseCount('activity_log', 1); // only the Vendor
     }
 
-    public function test_users_who_are_not_platform_admins_are_forbidden(): void
+    public function test_users_without_a_workbook_permission_are_forbidden(): void
     {
         $consultant = $this->userIn('approved');
         $vendorId = $this->addVendor('Acme Corp');
-        $staff = $this->userWithPermissions(['workbook.manage']);
         $nobody = $this->userIn('approved');
 
-        foreach ([$staff, $nobody, $consultant] as $user) {
+        foreach ([$nobody, $consultant] as $user) {
             $this->actingAs($user)->get('/dashboard/workbook')->assertForbidden();
             $this->actingAs($user)->post('/dashboard/workbook', $this->entryInput($consultant->id, $vendorId))->assertForbidden();
         }
 
         $this->actingAs($this->admin)->get('/dashboard/workbook')->assertSee('There are no Workbook entries yet.');
-    }
-
-    public function test_the_dashboard_links_to_the_workbook_for_platform_admins_only(): void
-    {
-        $staff = $this->userWithPermissions(['workbook.manage']);
-
-        $this->actingAs($this->admin)->get('/dashboard')->assertSee(route('workbook.entries.index'));
-        $this->actingAs($staff)->get('/dashboard')->assertDontSee(route('workbook.entries.index'));
     }
 
     private function userIn(?string $status, array $attributes = []): User
@@ -221,46 +212,6 @@ class WorkbookEntryTest extends TestCase
         $user->forceFill(['status' => $status])->save();
 
         return $user;
-    }
-
-    /**
-     * An Approved User holding one Role with exactly these Permissions,
-     * created and assigned by the Platform Admin over HTTP.
-     */
-    private function userWithPermissions(array $keys, array $attributes = []): User
-    {
-        $permissionIds = array_map(fn (string $key) => $this->createPermission($key), $keys);
-
-        $roleName = 'Role for '.implode(' ', $keys);
-        $this->actingAs($this->admin)
-            ->post('/dashboard/roles', ['name' => $roleName, 'description' => 'Something'])
-            ->assertSessionHasNoErrors();
-        $html = $this->actingAs($this->admin)->get('/dashboard/roles')->getContent();
-        preg_match('#'.preg_quote($roleName, '#').'.*?roles\\\\?/(\d+)#s', $html, $match);
-        $roleId = (int) $match[1];
-
-        $this->actingAs($this->admin)
-            ->put("/dashboard/roles/{$roleId}/permissions", ['permissions' => $permissionIds])
-            ->assertSessionHasNoErrors();
-
-        $user = $this->userIn('approved', $attributes);
-        $this->actingAs($this->admin)
-            ->put("/dashboard/users/{$user->id}/roles", ['roles' => [$roleId]])
-            ->assertSessionHasNoErrors();
-
-        return $user;
-    }
-
-    private function createPermission(string $key): int
-    {
-        $this->actingAs($this->admin)
-            ->post('/dashboard/permissions', ['key' => $key, 'description' => "Allows {$key}"])
-            ->assertSessionHasNoErrors();
-
-        $html = $this->actingAs($this->admin)->get('/dashboard/permissions')->getContent();
-        preg_match('#'.preg_quote($key, '#').'.*?permissions\\\\?/(\d+)#s', $html, $match);
-
-        return (int) $match[1];
     }
 
     private function entryInput(int $consultantId, int $vendorId, array $overrides = []): array

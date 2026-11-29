@@ -17,6 +17,8 @@ return [
 
     'in_use' => [
         'workbook.manage',
+        'workbook.delete',
+        'workbook.view_revenue',
     ],
 
 ];

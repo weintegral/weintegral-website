@@ -151,11 +151,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
                     Route::resource('vendors', VendorController::class)->only(['index', 'store', 'show', 'update']);
                 });
 
-                // Workbook entries: Platform Admin only until staff Permissions apply.
-                Route::middleware('platform-admin')->group(function () {
-                    Route::get('/workbook', [WorkbookEntryController::class, 'index'])->name('entries.index');
-                    Route::post('/workbook', [WorkbookEntryController::class, 'store'])->name('entries.store');
-                });
+                // Workbook entries. Opening the Workbook and an entry's page needs
+                // workbook.manage or workbook.delete (checked in the controller).
+                Route::get('/workbook', [WorkbookEntryController::class, 'index'])->name('entries.index');
+                Route::post('/workbook', [WorkbookEntryController::class, 'store'])->middleware('can:workbook.manage')->name('entries.store');
+                Route::get('/workbook/{entry}/edit', [WorkbookEntryController::class, 'edit'])->whereNumber('entry')->name('entries.edit');
+                Route::put('/workbook/{entry}', [WorkbookEntryController::class, 'update'])->whereNumber('entry')->middleware('can:workbook.manage')->name('entries.update');
+                Route::delete('/workbook/{entry}', [WorkbookEntryController::class, 'destroy'])->whereNumber('entry')->middleware('can:workbook.delete')->name('entries.destroy');
             });
         });
     });

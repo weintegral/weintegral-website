@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Models\User;
 use App\Models\WorkbookEntry;
 use App\Support\Money;
 use App\Support\WorkbookTotals;
@@ -29,6 +30,21 @@ enum WorkbookColumn: string
     public static function all(): array
     {
         return self::cases();
+    }
+
+    /**
+     * The columns this User may see, in table order: every column with
+     * workbook.view_revenue (Platform Admins always), otherwise all but Margin.
+     *
+     * @return list<self>
+     */
+    public static function visibleTo(User $user): array
+    {
+        if ($user->can('workbook.view_revenue')) {
+            return self::all();
+        }
+
+        return array_values(array_filter(self::all(), fn (self $column) => $column !== self::Margin));
     }
 
     public function label(): string

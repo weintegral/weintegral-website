@@ -4,7 +4,9 @@
       $columns  list of App\Enums\WorkbookColumn to show, in order
       $totals   App\Support\WorkbookTotals for $entries
       $empty    text shown when there are no entries
+      $editable whether each row links to its entry page (optional, default false)
 --}}
+@php($editable ??= false)
 @if($entries->isEmpty())
     <p class="rounded-2xl border border-border bg-surface px-5 py-8 text-center text-[14.5px] text-muted-foreground">{{ $empty }}</p>
 @else
@@ -15,6 +17,9 @@
                     @foreach($columns as $column)
                         <th scope="col" @class(['px-5 py-3 font-medium', 'text-right' => $column->isAmount()])>{{ $column->label() }}</th>
                     @endforeach
+                    @if($editable)
+                        <th scope="col" class="px-5 py-3"><span class="sr-only">Entry page</span></th>
+                    @endif
                 </tr>
             </thead>
             <tbody>
@@ -23,6 +28,9 @@
                         @foreach($columns as $column)
                             <td @class(['px-5 py-4', 'whitespace-nowrap text-right tabular-nums' => $column->isAmount(), 'whitespace-nowrap' => ! $column->isAmount()])>{{ $column->cell($entry) }}</td>
                         @endforeach
+                        @if($editable)
+                            <td class="whitespace-nowrap px-5 py-4 text-right"><a href="{{ route('workbook.entries.edit', $entry) }}" class="font-medium text-sage hover:underline">Open</a></td>
+                        @endif
                     </tr>
                 @endforeach
             </tbody>
@@ -35,6 +43,9 @@
                             <td @class(['px-5 py-4', 'whitespace-nowrap text-right tabular-nums' => $column->isAmount()])>{{ $column->total($totals) }}</td>
                         @endif
                     @endforeach
+                    @if($editable)
+                        <td class="px-5 py-4"></td>
+                    @endif
                 </tr>
             </tfoot>
         </table>

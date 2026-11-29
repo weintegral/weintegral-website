@@ -15,10 +15,13 @@
                 <li><a href="{{ route('workbook.entries.index') }}" class="font-medium text-sage hover:underline">Workbook</a></li>
                 <li><a href="{{ route('workbook.vendors.index') }}" class="font-medium text-sage hover:underline">Vendors</a></li>
             </ul>
-        @elsecan('workbook.manage')
+        @elsecanany(['workbook.manage', 'workbook.delete'])
             {{-- Workbook tools, one link per Permission held. Add later Workbook pages here. --}}
             <ul class="space-y-1 text-[14.5px]">
-                <li><a href="{{ route('workbook.vendors.index') }}" class="font-medium text-sage hover:underline">Vendors</a></li>
+                <li><a href="{{ route('workbook.entries.index') }}" class="font-medium text-sage hover:underline">Workbook</a></li>
+                @can('workbook.manage')
+                    <li><a href="{{ route('workbook.vendors.index') }}" class="font-medium text-sage hover:underline">Vendors</a></li>
+                @endcan
             </ul>
         @else
             <p class="text-[14.5px] text-foreground">No tools are assigned to you yet. A Platform Admin assigns them when you need them.</p>

@@ -95,10 +95,85 @@ class Workbook
     }
 
     /**
+     * Change a Workbook entry's Consultant, Vendor, period or Vendor amount,
+     * validated as for addEntry(). Its Margin rate snapshot stays as it is.
+     * Saving with nothing changed changes and logs nothing.
+     */
+    public function updateEntry(
+        User $actor,
+        WorkbookEntry $entry,
+        User $consultant,
+        Vendor $vendor,
+        CarbonInterface $startDate,
+        CarbonInterface $endDate,
+        int $vendorAmountCents,
+    ): void {
+        $before = $this->editableFields($entry);
+
+        $entry->fill([
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'vendor_amount_cents' => $vendorAmountCents,
+        ]);
+        $entry->consultant()->associate($consultant);
+        $entry->vendor()->associate($vendor);
+
+        $changes = [];
+        foreach ($this->editableFields($entry) as $field => $to) {
+            if ($before[$field] !== $to) {
+                $changes[$field] = ['from' => $before[$field], 'to' => $to];
+            }
+        }
+        if ($changes === []) {
+            return;
+        }
+
+        DB::transaction(function () use ($actor, $entry, $changes) {
+            $entry->save();
+
+            ActivityLogEntry::record($actor, ActivityAction::WorkbookEntryUpdated, $entry, $changes, $entry->describe());
+        });
+    }
+
+    /**
+     * Delete a Workbook entry. Its activity log entry keeps what it was.
+     */
+    public function deleteEntry(User $actor, WorkbookEntry $entry): void
+    {
+        DB::transaction(function () use ($actor, $entry) {
+            $split = $entry->split();
+            ActivityLogEntry::record($actor, ActivityAction::WorkbookEntryDeleted, $entry, [
+                'vendor_amount' => Money::format($split->vendorAmount),
+                'margin_rate' => "{$entry->margin_rate}%",
+                'margin' => Money::format($split->margin),
+                'consultant_payout' => Money::format($split->consultantPayout),
+            ], $entry->describe());
+
+            $entry->delete();
+        });
+    }
+
+    /**
      * The Margin rate a new Workbook entry snapshots, as a percentage.
      */
     public function defaultMarginRate(): string
     {
         return self::DEFAULT_MARGIN_RATE;
+    }
+
+    /**
+     * The fields an edit can change, as the activity log shows them.
+     *
+     * @return array<string, string>
+     */
+    private function editableFields(WorkbookEntry $entry): array
+    {
+        return [
+            'consultant' => $entry->consultant->name,
+            'vendor' => $entry->vendor->name,
+            'start_date' => $entry->start_date->toDateString(),
+            'end_date' => $entry->end_date->toDateString(),
+            'vendor_amount' => Money::format($entry->vendor_amount_cents),
+        ];
     }
 }
