@@ -1,9 +1,11 @@
-@extends('layout.main')
+@extends('layout.admin')
 
 @section('title', 'Dashboard')
 
-@section('content')
-    <x-auth-card title="Dashboard" lede="Signed in as {{ auth()->user()->name }}.">
+@section('lede', 'Signed in as '.auth()->user()->name.'.')
+
+@section('admin-content')
+    <div class="max-w-xl rounded-2xl border border-border bg-surface p-6 sm:p-8">
         @if(auth()->user()->is_platform_admin)
             <p class="text-[14.5px] text-foreground">You're a Platform Admin.</p>
             <ul class="mt-3 space-y-1 text-[14.5px]">
@@ -37,5 +39,5 @@
             <x-button :href="route('profile')" variant="outline">Profile</x-button>
             <x-logout-button/>
         </div>
-    </x-auth-card>
+    </div>
 @endsection

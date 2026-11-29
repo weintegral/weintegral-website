@@ -30,13 +30,10 @@
             <form method="POST" action="{{ route('admin.users.roles', $managed) }}" class="mt-3">
                 @csrf
                 @method('PUT')
-                <fieldset class="flex flex-col gap-2">
+                <fieldset class="flex max-w-xl flex-col gap-2">
                     <legend class="sr-only">Roles {{ $managed->name }} holds</legend>
                     @foreach($roles as $role)
-                        <label class="flex items-start gap-2.5 text-[14px] text-foreground">
-                            <input type="checkbox" name="roles[]" value="{{ $role->id }}" @checked(in_array($role->id, $heldRoleIds)) class="mt-0.5 size-4 rounded border-border accent-sage">
-                            <span><span class="font-medium">{{ $role->name }}</span> <span class="text-muted-foreground">{{ $role->description }}</span></span>
-                        </label>
+                        <x-check-option name="roles[]" :value="$role->id" :checked="in_array($role->id, $heldRoleIds)" :title="$role->name" :description="$role->description"/>
                     @endforeach
                 </fieldset>
                 <div class="mt-4"><x-button type="submit" variant="outline">Save Roles</x-button></div>

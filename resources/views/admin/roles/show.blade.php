@@ -28,13 +28,10 @@
             <form method="POST" action="{{ route('admin.roles.permissions', $role) }}" class="mt-6 space-y-5">
                 @csrf
                 @method('PUT')
-                <fieldset class="space-y-3">
+                <fieldset class="flex max-w-xl flex-col gap-2">
                     <legend class="sr-only">Permissions this Role grants</legend>
                     @foreach($permissions as $permission)
-                        <label class="flex items-start gap-3 text-[14.5px] text-foreground">
-                            <input type="checkbox" name="permissions[]" value="{{ $permission->id }}" @checked(in_array($permission->id, old('permissions', $held))) class="mt-0.5 size-4 rounded border-border accent-sage">
-                            <span><code>{{ $permission->key }}</code> <span class="block text-[13.5px] text-muted-foreground">{{ $permission->description }}</span></span>
-                        </label>
+                        <x-check-option name="permissions[]" :value="$permission->id" :checked="in_array($permission->id, old('permissions', $held))" :title="$permission->key" :description="$permission->description" code/>
                     @endforeach
                 </fieldset>
                 <x-button type="submit">Save Permissions</x-button>
