@@ -22,18 +22,8 @@ final class MarginSplit
      */
     public static function of(int $vendorAmount, string $marginRate): self
     {
-        $margin = intdiv($vendorAmount * self::basisPoints($marginRate) + 5000, 10000);
+        $margin = intdiv($vendorAmount * MarginRate::basisPoints($marginRate) + 5000, 10000);
 
         return new self($vendorAmount, $margin, $vendorAmount - $margin);
-    }
-
-    /**
-     * "17.5" to 1750, without floats.
-     */
-    private static function basisPoints(string $rate): int
-    {
-        [$whole, $fraction] = array_pad(explode('.', trim($rate), 2), 2, '');
-
-        return (int) $whole * 100 + (int) str_pad(substr($fraction, 0, 2), 2, '0');
     }
 }

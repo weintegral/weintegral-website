@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use App\Models\WorkbookEntry;
 use App\Support\Money;
-use Carbon\CarbonInterface;
+use App\Support\WorkbookEntryInput;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -64,32 +64,20 @@ class Workbook
      * Approved and the end date is on or after the start date. The entry
      * snapshots the default Margin rate.
      */
-    public function addEntry(
-        User $actor,
-        User $consultant,
-        Vendor $vendor,
-        CarbonInterface $startDate,
-        CarbonInterface $endDate,
-        int $vendorAmountCents,
-    ): WorkbookEntry {
-        return DB::transaction(function () use ($actor, $consultant, $vendor, $startDate, $endDate, $vendorAmountCents) {
+    public function addEntry(User $actor, WorkbookEntryInput $input): WorkbookEntry
+    {
+        return DB::transaction(function () use ($actor, $input) {
             $entry = new WorkbookEntry([
-                'start_date' => $startDate,
-                'end_date' => $endDate,
-                'vendor_amount_cents' => $vendorAmountCents,
+                'start_date' => $input->startDate,
+                'end_date' => $input->endDate,
+                'vendor_amount_cents' => $input->vendorAmountCents,
                 'margin_rate' => $this->defaultMarginRate(),
             ]);
-            $entry->consultant()->associate($consultant);
-            $entry->vendor()->associate($vendor);
+            $entry->consultant()->associate($input->consultant);
+            $entry->vendor()->associate($input->vendor);
             $entry->save();
 
-            $split = $entry->split();
-            ActivityLogEntry::record($actor, ActivityAction::WorkbookEntryAdded, $entry, [
-                'vendor_amount' => Money::format($split->vendorAmount),
-                'margin_rate' => "{$entry->margin_rate}%",
-                'margin' => Money::format($split->margin),
-                'consultant_payout' => Money::format($split->consultantPayout),
-            ], $entry->describe());
+            ActivityLogEntry::record($actor, ActivityAction::WorkbookEntryAdded, $entry, $this->amountDetails($entry), $entry->describe());
 
             return $entry;
         });
@@ -100,24 +88,17 @@ class Workbook
      * validated as for addEntry(). Its Margin rate snapshot stays as it is.
      * Saving with nothing changed changes and logs nothing.
      */
-    public function updateEntry(
-        User $actor,
-        WorkbookEntry $entry,
-        User $consultant,
-        Vendor $vendor,
-        CarbonInterface $startDate,
-        CarbonInterface $endDate,
-        int $vendorAmountCents,
-    ): void {
+    public function updateEntry(User $actor, WorkbookEntry $entry, WorkbookEntryInput $input): void
+    {
         $before = $this->editableFields($entry);
 
         $entry->fill([
-            'start_date' => $startDate,
-            'end_date' => $endDate,
-            'vendor_amount_cents' => $vendorAmountCents,
+            'start_date' => $input->startDate,
+            'end_date' => $input->endDate,
+            'vendor_amount_cents' => $input->vendorAmountCents,
         ]);
-        $entry->consultant()->associate($consultant);
-        $entry->vendor()->associate($vendor);
+        $entry->consultant()->associate($input->consultant);
+        $entry->vendor()->associate($input->vendor);
 
         $changes = [];
         foreach ($this->editableFields($entry) as $field => $to) {
@@ -142,13 +123,7 @@ class Workbook
     public function deleteEntry(User $actor, WorkbookEntry $entry): void
     {
         DB::transaction(function () use ($actor, $entry) {
-            $split = $entry->split();
-            ActivityLogEntry::record($actor, ActivityAction::WorkbookEntryDeleted, $entry, [
-                'vendor_amount' => Money::format($split->vendorAmount),
-                'margin_rate' => "{$entry->margin_rate}%",
-                'margin' => Money::format($split->margin),
-                'consultant_payout' => Money::format($split->consultantPayout),
-            ], $entry->describe());
+            ActivityLogEntry::record($actor, ActivityAction::WorkbookEntryDeleted, $entry, $this->amountDetails($entry), $entry->describe());
 
             $entry->delete();
         });
@@ -230,6 +205,24 @@ class Workbook
             'start_date' => ['key' => $startDate, 'shown' => $startDate],
             'end_date' => ['key' => $endDate, 'shown' => $endDate],
             'vendor_amount' => ['key' => $vendorAmount, 'shown' => $vendorAmount],
+        ];
+    }
+
+    /**
+     * An entry's amounts as the activity log records them when it is added
+     * or deleted.
+     *
+     * @return array<string, string>
+     */
+    private function amountDetails(WorkbookEntry $entry): array
+    {
+        $split = $entry->split();
+
+        return [
+            'vendor_amount' => Money::format($split->vendorAmount),
+            'margin_rate' => "{$entry->margin_rate}%",
+            'margin' => Money::format($split->margin),
+            'consultant_payout' => Money::format($split->consultantPayout),
         ];
     }
 }

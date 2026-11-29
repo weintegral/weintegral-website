@@ -10,6 +10,7 @@ use App\Models\Vendor;
 use App\Models\WorkbookEntry;
 use App\Services\Workbook;
 use App\Support\Money;
+use App\Support\WorkbookEntryInput;
 use App\Support\WorkbookFilter;
 use App\Support\WorkbookTotals;
 use Illuminate\Http\RedirectResponse;
@@ -48,16 +49,7 @@ class WorkbookEntryController extends Controller
 
     public function store(Request $request, Workbook $workbook): RedirectResponse
     {
-        $data = $this->validated($request);
-
-        $entry = $workbook->addEntry(
-            $request->user(),
-            User::findOrFail($data['consultant_id']),
-            Vendor::findOrFail($data['vendor_id']),
-            Carbon::createFromFormat('Y-m-d', $data['start_date'])->startOfDay(),
-            Carbon::createFromFormat('Y-m-d', $data['end_date'])->startOfDay(),
-            Money::parseDollars($data['vendor_amount']),
-        );
+        $entry = $workbook->addEntry($request->user(), $this->validated($request));
 
         return redirect()->route('workbook.entries.index')->with('status', "Workbook entry for {$entry->consultant->name} is added.");
     }
@@ -75,17 +67,7 @@ class WorkbookEntryController extends Controller
 
     public function update(Request $request, Workbook $workbook, WorkbookEntry $entry): RedirectResponse
     {
-        $data = $this->validated($request);
-
-        $workbook->updateEntry(
-            $request->user(),
-            $entry,
-            User::findOrFail($data['consultant_id']),
-            Vendor::findOrFail($data['vendor_id']),
-            Carbon::createFromFormat('Y-m-d', $data['start_date'])->startOfDay(),
-            Carbon::createFromFormat('Y-m-d', $data['end_date'])->startOfDay(),
-            Money::parseDollars($data['vendor_amount']),
-        );
+        $workbook->updateEntry($request->user(), $entry, $this->validated($request));
 
         return redirect()->route('workbook.entries.index')->with('status', "Workbook entry for {$entry->consultant->name} is saved.");
     }
@@ -109,12 +91,10 @@ class WorkbookEntryController extends Controller
 
     /**
      * The entry form's input, shared by adding and editing.
-     *
-     * @return array{consultant_id: string, vendor_id: string, start_date: string, end_date: string, vendor_amount: string}
      */
-    private function validated(Request $request): array
+    private function validated(Request $request): WorkbookEntryInput
     {
-        return $request->validate([
+        $data = $request->validate([
             'consultant_id' => ['required', 'integer', Rule::exists('users', 'id')->where('status', AccountStatus::Approved->value)],
             'vendor_id' => ['required', 'integer', 'exists:vendors,id'],
             'start_date' => ['required', 'date_format:Y-m-d'],
@@ -130,5 +110,13 @@ class WorkbookEntryController extends Controller
             'end_date.after_or_equal' => 'The end date must be on or after the start date.',
             'vendor_amount.regex' => 'Enter the Vendor amount in dollars, such as 1234.56.',
         ]);
+
+        return new WorkbookEntryInput(
+            User::findOrFail($data['consultant_id']),
+            Vendor::findOrFail($data['vendor_id']),
+            Carbon::createFromFormat('Y-m-d', $data['start_date'])->startOfDay(),
+            Carbon::createFromFormat('Y-m-d', $data['end_date'])->startOfDay(),
+            Money::parseDollars($data['vendor_amount']),
+        );
     }
 }

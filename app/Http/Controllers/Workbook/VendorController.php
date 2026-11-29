@@ -17,6 +17,13 @@ use Illuminate\View\View;
  */
 class VendorController extends Controller
 {
+    /**
+     * Validation messages for a Vendor's name, shared by adding and renaming.
+     */
+    private const MESSAGES = [
+        'name.unique' => 'A Vendor with this name already exists.',
+    ];
+
     public function index(): View
     {
         return view('workbook.vendors.index', ['vendors' => Vendor::orderBy('name')->get()]);
@@ -26,9 +33,7 @@ class VendorController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255', 'unique:vendors,name'],
-        ], [
-            'name.unique' => 'A Vendor with this name already exists.',
-        ]);
+        ], self::MESSAGES);
 
         $vendor = $workbook->addVendor($request->user(), $data['name']);
 
@@ -44,9 +49,7 @@ class VendorController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('vendors', 'name')->ignore($vendor)],
-        ], [
-            'name.unique' => 'A Vendor with this name already exists.',
-        ]);
+        ], self::MESSAGES);
 
         $workbook->renameVendor($request->user(), $vendor, $data['name']);
 
