@@ -17,6 +17,7 @@ return [
 
     'in_use' => [
         'workbook.manage',
+        'workbook.view_own',
     ],
 
 ];
