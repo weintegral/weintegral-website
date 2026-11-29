@@ -2,27 +2,65 @@
     Dashboard shell for Platform Admin pages and for mixed-audience pages such
     as the Workbook's. Pages @extends('layout.admin'), set @section('title'),
     optionally @section('lede'), and put their body in @section('admin-content').
-    Add each new admin section to $adminNav below. The section nav shows to
-    Platform Admins only, so other Users never see links they can't open.
+    Add each new section to $adminNav below, with the check that decides who
+    may open it. The sidebar lists only links the signed-in User can open.
 --}}
 @extends('layout.main')
 
 @php
-    $adminNav = ! auth()->user()?->is_platform_admin ? [] : [
-        ['label' => 'Pending Signups', 'route' => 'admin.signups.index', 'active' => 'admin.signups.*'],
-        ['label' => 'Users', 'route' => 'admin.users.index', 'active' => 'admin.users.*'],
-        ['label' => 'Roles', 'route' => 'admin.roles.index', 'active' => 'admin.roles.*'],
-        ['label' => 'Permissions', 'route' => 'admin.permissions.index', 'active' => 'admin.permissions.*'],
-        ['label' => 'Activity log', 'route' => 'admin.activity.index', 'active' => 'admin.activity.*'],
-        ['label' => 'Workbook', 'route' => 'workbook.entries.index', 'active' => 'workbook.entries.*'],
-        ['label' => 'Vendors', 'route' => 'workbook.vendors.index', 'active' => 'workbook.vendors.*'],
-        ['label' => 'Margin rate', 'route' => 'workbook.margin-rate.edit', 'active' => 'workbook.margin-rate.*'],
-    ];
+    $user = auth()->user();
+    $isPlatformAdmin = (bool) $user?->is_platform_admin;
+
+    $adminNav = collect([
+        'Access' => [
+            ['label' => 'Pending Signups', 'route' => 'admin.signups.index', 'active' => 'admin.signups.*', 'show' => $isPlatformAdmin],
+            ['label' => 'Users', 'route' => 'admin.users.index', 'active' => 'admin.users.*', 'show' => $isPlatformAdmin],
+            ['label' => 'Roles', 'route' => 'admin.roles.index', 'active' => 'admin.roles.*', 'show' => $isPlatformAdmin],
+            ['label' => 'Permissions', 'route' => 'admin.permissions.index', 'active' => 'admin.permissions.*', 'show' => $isPlatformAdmin],
+            ['label' => 'Activity log', 'route' => 'admin.activity.index', 'active' => 'admin.activity.*', 'show' => $isPlatformAdmin],
+        ],
+        'Workbook' => [
+            ['label' => 'Workbook', 'route' => 'workbook.entries.index', 'active' => 'workbook.entries.*', 'show' => $user?->canAny(['workbook.manage', 'workbook.delete'])],
+            ['label' => 'My Workbook', 'route' => 'workbook.mine', 'active' => 'workbook.mine', 'show' => $user?->can('workbook.view_own')],
+            ['label' => 'Vendors', 'route' => 'workbook.vendors.index', 'active' => 'workbook.vendors.*', 'show' => $user?->can('workbook.manage')],
+            ['label' => 'Margin rate', 'route' => 'workbook.margin-rate.edit', 'active' => 'workbook.margin-rate.*', 'show' => $isPlatformAdmin],
+        ],
+    ])
+        ->map(fn (array $items) => array_values(array_filter($items, fn (array $item) => $item['show'])))
+        ->filter();
 @endphp
 
 @section('content')
-    <section class="border-b border-border">
-        <div class="container-site pt-10 pb-8 sm:pt-14">
+    <div class="container-site py-8 sm:py-10 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
+        @if($adminNav->isNotEmpty())
+            <aside class="mb-8 lg:mb-0">
+                <nav aria-label="Admin sections" class="lg:sticky lg:top-24">
+                    <a href="{{ route('dashboard') }}" class="hidden text-[13px] font-medium text-muted-foreground hover:text-sage lg:block">← Dashboard</a>
+
+                    <div class="space-y-4 lg:mt-6 lg:space-y-6">
+                        @foreach($adminNav as $group => $items)
+                            <div>
+                                <p class="px-3 text-[11.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{{ $group }}</p>
+                                <ul class="mt-2 flex flex-wrap gap-1 lg:flex-col">
+                                    @foreach($items as $item)
+                                        @php($current = request()->routeIs($item['active']))
+                                        <li>
+                                            <a href="{{ route($item['route']) }}"
+                                               @if($current) aria-current="page" @endif
+                                               class="block rounded-lg px-3 py-1.5 text-[13.5px] font-medium whitespace-nowrap {{ $current ? 'bg-sage text-white' : 'text-foreground hover:bg-warm-hover' }}">
+                                                {{ $item['label'] }}
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endforeach
+                    </div>
+                </nav>
+            </aside>
+        @endif
+
+        <div class="min-w-0 {{ $adminNav->isEmpty() ? 'lg:col-span-2' : '' }}">
             <nav aria-label="Breadcrumb">
                 <ol class="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
                     <li><a href="{{ route('dashboard') }}" class="hover:text-sage">Dashboard</a></li>
@@ -35,31 +73,16 @@
                 <p class="mt-3 max-w-[60ch] text-lede">@yield('lede')</p>
             @endif
 
-            @if($adminNav)
-                <nav aria-label="Admin sections" class="mt-8 flex flex-wrap gap-2">
-                    @foreach($adminNav as $item)
-                        @php($current = request()->routeIs($item['active']))
-                        <a href="{{ route($item['route']) }}"
-                           @if($current) aria-current="page" @endif
-                           class="rounded-lg px-3 py-1.5 text-[13.5px] font-medium {{ $current ? 'bg-sage text-white' : 'border border-border bg-surface text-foreground hover:bg-warm-hover' }}">
-                            {{ $item['label'] }}
-                        </a>
-                    @endforeach
-                </nav>
-            @endif
-        </div>
-    </section>
+            <div class="mt-8 border-t border-border pt-8">
+                @if(session('status'))
+                    <p role="status" class="mb-6 rounded-lg border border-border bg-muted px-4 py-3 text-[14px] text-foreground">{{ session('status') }}</p>
+                @endif
+                @if($errors->any())
+                    <p role="alert" class="mb-6 rounded-lg border border-border bg-muted px-4 py-3 text-[14px] text-foreground">{{ $errors->first() }}</p>
+                @endif
 
-    <section class="py-10 sm:py-14">
-        <div class="container-site">
-            @if(session('status'))
-                <p role="status" class="mb-6 rounded-lg border border-border bg-muted px-4 py-3 text-[14px] text-foreground">{{ session('status') }}</p>
-            @endif
-            @if($errors->any())
-                <p role="alert" class="mb-6 rounded-lg border border-border bg-muted px-4 py-3 text-[14px] text-foreground">{{ $errors->first() }}</p>
-            @endif
-
-            @yield('admin-content')
+                @yield('admin-content')
+            </div>
         </div>
-    </section>
+    </div>
 @endsection
