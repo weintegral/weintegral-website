@@ -11,6 +11,8 @@ use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\ManagementController;
 use App\Http\Controllers\ResourceController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\Workbook\DefaultMarginRateController;
+use App\Http\Controllers\Workbook\EntryMarginRateController;
 use App\Http\Controllers\Workbook\VendorController;
 use App\Http\Controllers\Workbook\WorkbookEntryController;
 use Illuminate\Support\Facades\Route;
@@ -155,6 +157,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::middleware('platform-admin')->group(function () {
                     Route::get('/workbook', [WorkbookEntryController::class, 'index'])->name('entries.index');
                     Route::post('/workbook', [WorkbookEntryController::class, 'store'])->name('entries.store');
+                });
+
+                // Margin rates: Platform Admin only, always.
+                Route::middleware('platform-admin')->group(function () {
+                    Route::get('/margin-rate', [DefaultMarginRateController::class, 'edit'])->name('margin-rate.edit');
+                    Route::put('/margin-rate', [DefaultMarginRateController::class, 'update'])->name('margin-rate.update');
+                    Route::get('/workbook/{entry}/edit', [EntryMarginRateController::class, 'edit'])->name('entries.edit');
+                    Route::put('/workbook/{entry}/margin-rate', [EntryMarginRateController::class, 'update'])->name('entries.margin-rate');
                 });
             });
         });

@@ -28,6 +28,8 @@ enum ActivityAction: string
     case VendorAdded = 'vendor.added';
     case VendorRenamed = 'vendor.renamed';
     case WorkbookEntryAdded = 'workbook_entry.added';
+    case DefaultMarginRateChanged = 'setting.default_margin_rate_changed';
+    case WorkbookEntryMarginRateChanged = 'workbook_entry.margin_rate_changed';
 
     public function label(): string
     {
@@ -52,6 +54,8 @@ enum ActivityAction: string
             self::VendorAdded => 'Vendor added',
             self::VendorRenamed => 'Vendor renamed',
             self::WorkbookEntryAdded => 'Workbook entry added',
+            self::DefaultMarginRateChanged => 'Default Margin rate changed',
+            self::WorkbookEntryMarginRateChanged => 'Margin rate changed',
         };
     }
 }

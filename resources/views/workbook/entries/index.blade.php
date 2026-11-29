@@ -34,7 +34,7 @@
                     <x-auth-field name="end_date" label="End date" type="date"/>
                 </div>
                 <x-auth-field name="vendor_amount" label="Vendor amount (USD)" inputmode="decimal" placeholder="1234.56"/>
-                <p class="text-[13px] text-muted-foreground">The Margin rate is {{ rtrim(rtrim($marginRate, '0'), '.') }}%. Margin and Consultant payout are worked out from it.</p>
+                <p class="text-[13px] text-muted-foreground">The Margin rate is {{ \App\Support\MarginRate::display($marginRate) }}%. Margin and Consultant payout are worked out from it. <a href="{{ route('workbook.margin-rate.edit') }}" class="font-medium text-sage hover:underline">Change the default</a></p>
                 <x-button type="submit">Add entry</x-button>
             </form>
         @endif
