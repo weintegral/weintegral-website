@@ -10,6 +10,7 @@ use App\Models\Vendor;
 use App\Models\WorkbookEntry;
 use App\Services\Workbook;
 use App\Support\Money;
+use App\Support\WorkbookFilter;
 use App\Support\WorkbookTotals;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,11 +19,12 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * The full Workbook: the table of every Workbook entry with totals, the
- * form to add one, and each entry's page to edit or delete it. Opening the
- * Workbook needs workbook.manage or workbook.delete; adding and editing need
- * workbook.manage (route middleware) and deleting needs workbook.delete.
- * Every change goes through the Workbook service.
+ * The full Workbook: the table of every Workbook entry with totals (filtered
+ * by App\Support\WorkbookFilter), the form to add one, and each entry's page
+ * to edit or delete it. Opening the Workbook needs workbook.manage or
+ * workbook.delete; adding and editing need workbook.manage (route
+ * middleware) and deleting needs workbook.delete. Every change goes through
+ * the Workbook service.
  */
 class WorkbookEntryController extends Controller
 {
@@ -30,9 +32,11 @@ class WorkbookEntryController extends Controller
     {
         $this->authorizeOpening($request);
 
-        $entries = WorkbookEntry::query()->with(['consultant', 'vendor'])->inWorkbookOrder()->get();
+        $filter = WorkbookFilter::fromRequest($request);
+        $entries = $filter->apply(WorkbookEntry::query())->with(['consultant', 'vendor'])->inWorkbookOrder()->get();
 
         return view('workbook.entries.index', [
+            'filter' => $filter,
             'entries' => $entries,
             'columns' => WorkbookColumn::visibleTo($request->user()),
             'totals' => WorkbookTotals::of($entries),

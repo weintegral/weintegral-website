@@ -4,7 +4,8 @@
 @section('lede', 'Every Workbook entry: what each Vendor pays WeIntegral for a Consultant\'s work, split into Margin and Consultant payout.')
 
 @section('admin-content')
-    @include('workbook.entries.table', ['empty' => 'There are no Workbook entries yet.', 'editable' => true])
+    @include('workbook.entries.filter-form', ['action' => route('workbook.entries.index')])
+    @include('workbook.entries.table', ['empty' => $filter->isActive() ? 'No Workbook entries match these filters.' : 'There are no Workbook entries yet.', 'editable' => true])
 
     @can('workbook.manage')
         <div class="mt-14 max-w-xl rounded-2xl border border-border bg-surface p-6 sm:p-8">
@@ -16,7 +17,12 @@
                     @csrf
                     @include('workbook.entries.fields')
                     @can('workbook.view_revenue')
-                        <p class="text-[13px] text-muted-foreground">The Margin rate is {{ rtrim(rtrim($marginRate, '0'), '.') }}%. Margin and Consultant payout are worked out from it.</p>
+                        <p class="text-[13px] text-muted-foreground">
+                            The Margin rate is {{ \App\Support\MarginRate::display($marginRate) }}%. Margin and Consultant payout are worked out from it.
+                            @if(auth()->user()->is_platform_admin)
+                                <a href="{{ route('workbook.margin-rate.edit') }}" class="font-medium text-sage hover:underline">Change the default</a>
+                            @endif
+                        </p>
                     @endcan
                     <x-button type="submit">Add entry</x-button>
                 </form>

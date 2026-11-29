@@ -4,6 +4,7 @@
       $columns  list of App\Enums\WorkbookColumn to show, in order
       $totals   App\Support\WorkbookTotals for $entries
       $empty    text shown when there are no entries
+      $labels   optional header overrides, keyed by column value
       $editable whether each row links to its entry page (optional, default false)
 --}}
 @php($editable ??= false)
@@ -15,7 +16,7 @@
             <thead class="border-b border-border bg-soft text-[13px] text-muted-foreground">
                 <tr>
                     @foreach($columns as $column)
-                        <th scope="col" @class(['px-5 py-3 font-medium', 'text-right' => $column->isAmount()])>{{ $column->label() }}</th>
+                        <th scope="col" @class(['px-5 py-3 font-medium', 'text-right' => $column->isAmount()])>{{ ($labels ?? [])[$column->value] ?? $column->label() }}</th>
                     @endforeach
                     @if($editable)
                         <th scope="col" class="px-5 py-3"><span class="sr-only">Entry page</span></th>

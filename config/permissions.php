@@ -19,6 +19,7 @@ return [
         'workbook.manage',
         'workbook.delete',
         'workbook.view_revenue',
+        'workbook.view_own',
     ],
 
 ];

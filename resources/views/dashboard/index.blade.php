@@ -14,13 +14,19 @@
                 <li><a href="{{ route('admin.activity.index') }}" class="font-medium text-sage hover:underline">Activity log</a></li>
                 <li><a href="{{ route('workbook.entries.index') }}" class="font-medium text-sage hover:underline">Workbook</a></li>
                 <li><a href="{{ route('workbook.vendors.index') }}" class="font-medium text-sage hover:underline">Vendors</a></li>
+                <li><a href="{{ route('workbook.margin-rate.edit') }}" class="font-medium text-sage hover:underline">Margin rate</a></li>
             </ul>
-        @elsecanany(['workbook.manage', 'workbook.delete'])
+        @elseif(auth()->user()->canAny(['workbook.manage', 'workbook.delete', 'workbook.view_own']))
             {{-- Workbook tools, one link per Permission held. Add later Workbook pages here. --}}
             <ul class="space-y-1 text-[14.5px]">
-                <li><a href="{{ route('workbook.entries.index') }}" class="font-medium text-sage hover:underline">Workbook</a></li>
+                @canany(['workbook.manage', 'workbook.delete'])
+                    <li><a href="{{ route('workbook.entries.index') }}" class="font-medium text-sage hover:underline">Workbook</a></li>
+                @endcanany
                 @can('workbook.manage')
                     <li><a href="{{ route('workbook.vendors.index') }}" class="font-medium text-sage hover:underline">Vendors</a></li>
+                @endcan
+                @can('workbook.view_own')
+                    <li><a href="{{ route('workbook.mine') }}" class="font-medium text-sage hover:underline">My Workbook</a></li>
                 @endcan
             </ul>
         @else

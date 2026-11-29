@@ -16,6 +16,7 @@
         ['label' => 'Activity log', 'route' => 'admin.activity.index', 'active' => 'admin.activity.*'],
         ['label' => 'Workbook', 'route' => 'workbook.entries.index', 'active' => 'workbook.entries.*'],
         ['label' => 'Vendors', 'route' => 'workbook.vendors.index', 'active' => 'workbook.vendors.*'],
+        ['label' => 'Margin rate', 'route' => 'workbook.margin-rate.edit', 'active' => 'workbook.margin-rate.*'],
     ];
 @endphp
 

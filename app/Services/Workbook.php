@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ActivityAction;
 use App\Models\ActivityLogEntry;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Models\WorkbookEntry;
@@ -154,11 +155,60 @@ class Workbook
     }
 
     /**
+     * Change one Workbook entry's Margin rate, so its Margin and Consultant
+     * payout recalculate. The caller validates the rate as 0–100 and
+     * normalizes it to two decimals. Setting the entry's current rate
+     * changes and logs nothing.
+     */
+    public function setEntryMarginRate(User $actor, WorkbookEntry $entry, string $rate): void
+    {
+        $from = $entry->margin_rate;
+        if ($from === $rate) {
+            return;
+        }
+
+        DB::transaction(function () use ($actor, $entry, $from, $rate) {
+            $before = $entry->split();
+            $entry->margin_rate = $rate;
+            $entry->save();
+            $after = $entry->split();
+
+            ActivityLogEntry::record($actor, ActivityAction::WorkbookEntryMarginRateChanged, $entry, [
+                'margin_rate' => ['from' => "{$from}%", 'to' => "{$rate}%"],
+                'margin' => ['from' => Money::format($before->margin), 'to' => Money::format($after->margin)],
+                'consultant_payout' => ['from' => Money::format($before->consultantPayout), 'to' => Money::format($after->consultantPayout)],
+            ], $entry->describe());
+        });
+    }
+
+    /**
      * The Margin rate a new Workbook entry snapshots, as a percentage.
      */
     public function defaultMarginRate(): string
     {
-        return self::DEFAULT_MARGIN_RATE;
+        return Setting::valueOf(Setting::DEFAULT_MARGIN_RATE) ?? self::DEFAULT_MARGIN_RATE;
+    }
+
+    /**
+     * Set the Margin rate new Workbook entries snapshot. The caller validates
+     * it as 0–100 and normalizes it to two decimals, such as "17.50".
+     * Existing entries keep their own rate. Setting the current rate changes
+     * and logs nothing.
+     */
+    public function setDefaultMarginRate(User $actor, string $rate): void
+    {
+        $from = $this->defaultMarginRate();
+        if ($from === $rate) {
+            return;
+        }
+
+        DB::transaction(function () use ($actor, $from, $rate) {
+            $setting = Setting::updateOrCreate(['key' => Setting::DEFAULT_MARGIN_RATE], ['value' => $rate]);
+
+            ActivityLogEntry::record($actor, ActivityAction::DefaultMarginRateChanged, $setting, [
+                'margin_rate' => ['from' => "{$from}%", 'to' => "{$rate}%"],
+            ], 'Default Margin rate');
+        });
     }
 
     /**

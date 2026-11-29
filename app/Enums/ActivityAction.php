@@ -30,6 +30,8 @@ enum ActivityAction: string
     case WorkbookEntryAdded = 'workbook_entry.added';
     case WorkbookEntryUpdated = 'workbook_entry.updated';
     case WorkbookEntryDeleted = 'workbook_entry.deleted';
+    case DefaultMarginRateChanged = 'setting.default_margin_rate_changed';
+    case WorkbookEntryMarginRateChanged = 'workbook_entry.margin_rate_changed';
 
     public function label(): string
     {
@@ -56,6 +58,8 @@ enum ActivityAction: string
             self::WorkbookEntryAdded => 'Workbook entry added',
             self::WorkbookEntryUpdated => 'Workbook entry edited',
             self::WorkbookEntryDeleted => 'Workbook entry deleted',
+            self::DefaultMarginRateChanged => 'Default Margin rate changed',
+            self::WorkbookEntryMarginRateChanged => 'Margin rate changed',
         };
     }
 }
