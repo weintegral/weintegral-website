@@ -13,24 +13,24 @@
 
     $adminNav = collect([
         '' => [
-            ['label' => 'Dashboard', 'route' => 'dashboard', 'active' => 'dashboard', 'show' => (bool) $user],
+            ['label' => 'Dashboard', 'icon' => 'layout-dashboard', 'route' => 'dashboard', 'active' => 'dashboard', 'show' => (bool) $user],
         ],
         'Access' => [
-            ['label' => 'Pending Signups', 'route' => 'admin.signups.index', 'active' => 'admin.signups.*', 'show' => $isPlatformAdmin],
-            ['label' => 'Users', 'route' => 'admin.users.index', 'active' => 'admin.users.*', 'show' => $isPlatformAdmin],
-            ['label' => 'Roles', 'route' => 'admin.roles.index', 'active' => 'admin.roles.*', 'show' => $isPlatformAdmin],
-            ['label' => 'Permissions', 'route' => 'admin.permissions.index', 'active' => 'admin.permissions.*', 'show' => $isPlatformAdmin],
-            ['label' => 'Activity log', 'route' => 'admin.activity.index', 'active' => 'admin.activity.*', 'show' => $isPlatformAdmin],
+            ['label' => 'Pending Signups', 'icon' => 'user-plus', 'route' => 'admin.signups.index', 'active' => 'admin.signups.*', 'show' => $isPlatformAdmin],
+            ['label' => 'Users', 'icon' => 'users', 'route' => 'admin.users.index', 'active' => 'admin.users.*', 'show' => $isPlatformAdmin],
+            ['label' => 'Roles', 'icon' => 'shield', 'route' => 'admin.roles.index', 'active' => 'admin.roles.*', 'show' => $isPlatformAdmin],
+            ['label' => 'Permissions', 'icon' => 'key-round', 'route' => 'admin.permissions.index', 'active' => 'admin.permissions.*', 'show' => $isPlatformAdmin],
+            ['label' => 'Activity log', 'icon' => 'history', 'route' => 'admin.activity.index', 'active' => 'admin.activity.*', 'show' => $isPlatformAdmin],
         ],
         'Workbook' => [
-            ['label' => 'Workbook', 'route' => 'workbook.entries.index', 'active' => 'workbook.entries.*', 'show' => $user?->canAny(['workbook.manage', 'workbook.delete'])],
-            ['label' => 'My Workbook', 'route' => 'workbook.mine', 'active' => 'workbook.mine', 'show' => $user?->can('workbook.view_own')],
-            ['label' => 'Vendors', 'route' => 'workbook.vendors.index', 'active' => 'workbook.vendors.*', 'show' => $user?->can('workbook.manage')],
-            ['label' => 'Margin rate', 'route' => 'workbook.margin-rate.edit', 'active' => 'workbook.margin-rate.*', 'show' => $isPlatformAdmin],
+            ['label' => 'Workbook', 'icon' => 'book-open', 'route' => 'workbook.entries.index', 'active' => 'workbook.entries.*', 'show' => $user?->canAny(['workbook.manage', 'workbook.delete'])],
+            ['label' => 'My Workbook', 'icon' => 'wallet', 'route' => 'workbook.mine', 'active' => 'workbook.mine', 'show' => $user?->can('workbook.view_own')],
+            ['label' => 'Vendors', 'icon' => 'building-2', 'route' => 'workbook.vendors.index', 'active' => 'workbook.vendors.*', 'show' => $user?->can('workbook.manage')],
+            ['label' => 'Margin rate', 'icon' => 'percent', 'route' => 'workbook.margin-rate.edit', 'active' => 'workbook.margin-rate.*', 'show' => $isPlatformAdmin],
         ],
         ' ' => [
-            ['label' => 'Profile', 'route' => 'profile', 'active' => 'profile', 'show' => (bool) $user],
-            ['label' => 'Log out', 'route' => 'logout', 'active' => null, 'show' => (bool) $user, 'post' => true],
+            ['label' => 'Profile', 'icon' => 'circle-user-round', 'route' => 'profile', 'active' => 'profile', 'show' => (bool) $user],
+            ['label' => 'Log out', 'icon' => 'log-out', 'route' => 'logout', 'active' => null, 'show' => (bool) $user, 'post' => true],
         ],
     ])
         ->map(fn (array $items) => array_values(array_filter($items, fn (array $item) => $item['show'])))
@@ -38,31 +38,35 @@
 @endphp
 
 @section('content')
-    <div class="container-site py-8 sm:py-10 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
+    <div class="container-site py-8 sm:py-10 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
         @if($adminNav->isNotEmpty())
             <aside class="mb-8 lg:mb-0">
-                <nav aria-label="Admin sections" class="lg:sticky lg:top-24">
-                    <div class="space-y-4 lg:space-y-6">
+                {{-- Sidebar after 21st.dev "Sidebar Light": icon + label rows, a quiet tinted active state with a sage accent bar. --}}
+                <nav aria-label="Admin sections" class="rounded-2xl border border-border bg-surface p-3 lg:sticky lg:top-24">
+                    <div class="space-y-4">
                         @foreach($adminNav as $group => $items)
-                            <div>
+                            <div @class(['border-t border-border pt-4' => ! $loop->first])>
                                 @if(trim($group) !== '')
-                                    <p class="mb-2 px-3 text-[11.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{{ $group }}</p>
+                                    <p class="mb-1.5 px-3 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">{{ $group }}</p>
                                 @endif
-                                <ul class="flex flex-wrap gap-1 lg:flex-col">
+                                <ul class="flex flex-wrap gap-0.5 lg:flex-col">
                                     @foreach($items as $item)
                                         @php($current = $item['active'] && request()->routeIs($item['active']))
+                                        @php($row = 'relative flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13.5px] whitespace-nowrap transition-colors')
                                         <li>
                                             @if($item['post'] ?? false)
                                                 <form method="POST" action="{{ route($item['route']) }}">
                                                     @csrf
-                                                    <button type="submit" class="block w-full rounded-lg px-3 py-1.5 text-left text-[13.5px] font-medium whitespace-nowrap text-foreground hover:bg-warm-hover">{{ $item['label'] }}</button>
+                                                    <button type="submit" class="{{ $row }} text-muted-foreground hover:bg-muted hover:text-foreground">
+                                                        <x-icon :name="$item['icon']" class="size-4"/>{{ $item['label'] }}
+                                                    </button>
                                                 </form>
                                             @else
-                                            <a href="{{ route($item['route']) }}"
-                                               @if($current) aria-current="page" @endif
-                                               class="block rounded-lg px-3 py-1.5 text-[13.5px] font-medium whitespace-nowrap {{ $current ? 'bg-sage text-white' : 'text-foreground hover:bg-warm-hover' }}">
-                                                {{ $item['label'] }}
-                                            </a>
+                                                <a href="{{ route($item['route']) }}"
+                                                   @if($current) aria-current="page" @endif
+                                                   class="{{ $row }} {{ $current ? 'bg-sage/10 font-medium text-sage-deep before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-sage' : 'text-muted-foreground hover:bg-muted hover:text-foreground' }}">
+                                                    <x-icon :name="$item['icon']" @class(['size-4', 'text-sage' => $current])/>{{ $item['label'] }}
+                                                </a>
                                             @endif
                                         </li>
                                     @endforeach

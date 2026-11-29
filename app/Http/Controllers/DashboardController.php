@@ -6,6 +6,7 @@ use App\Enums\AccountStatus;
 use App\Models\User;
 use App\Models\VisitorRequest;
 use App\Support\PageViews;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -47,6 +48,13 @@ class DashboardController extends Controller
                 ->map(fn (int $views, string $date) => ['label' => Carbon::parse($date)->format('M j'), 'value' => $views])
                 ->values()->all(),
             'visitorRequestsWeekly' => $this->visitorRequestsWeekly(12),
+            'trends' => [
+                'pageViews' => array_values($pageViews->dailyFor(60)),
+                'visitorRequests' => $this->createdPerDay(VisitorRequest::query(), 60),
+                'users' => $this->createdPerDay(User::query(), 60),
+            ],
+            'openVisitorRequests' => (int) ($requestsByStatus['active'] ?? 0),
+            'pendingSignups' => (int) ($usersByStatus[AccountStatus::Pending->value] ?? 0),
             'visitorRequestsByStatus' => collect(self::VISITOR_REQUEST_STATUSES)
                 ->map(fn (string $label, string $status) => ['key' => "visitor_requests.$status", 'label' => $label, 'value' => (int) ($requestsByStatus[$status] ?? 0)])
                 ->values()->all(),
@@ -56,6 +64,25 @@ class DashboardController extends Controller
         ];
 
         return view('dashboard.index', ['stats' => $stats, 'charts' => $charts]);
+    }
+
+    /**
+     * Records created per day over the last $days days, oldest first, zero-filled.
+     *
+     * @return list<int>
+     */
+    private function createdPerDay(Builder $query, int $days): array
+    {
+        $start = Carbon::today()->subDays($days - 1);
+        $counts = $query->where('created_at', '>=', $start)->pluck('created_at')
+            ->countBy(fn ($createdAt) => Carbon::parse($createdAt)->toDateString());
+
+        $series = [];
+        for ($day = $start->copy(); $day->lte(Carbon::today()); $day->addDay()) {
+            $series[] = (int) ($counts[$day->toDateString()] ?? 0);
+        }
+
+        return $series;
     }
 
     /**

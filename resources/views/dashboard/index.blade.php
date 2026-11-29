@@ -7,6 +7,8 @@
 @section('admin-content')
     <div data-dashboard-body>
         @if($stats)
+            {{-- Server fallback: headline figures and the same data as tables, replaced by the stat cards and charts once they load. --}}
+            <x-island name="DashboardCharts" :props="$charts">
             <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 @foreach($stats as $stat)
                     <div class="rounded-2xl border border-border bg-surface px-4 py-4">
@@ -22,9 +24,7 @@
                 @endforeach
             </dl>
 
-            {{-- Server fallback: the same figures as tables, replaced by the charts once they load. --}}
-            <x-island name="DashboardCharts" :props="$charts" class="mt-6">
-                <div class="grid gap-4 lg:grid-cols-3">
+                <div class="mt-6 grid gap-4 lg:grid-cols-3">
                     @foreach([
                         'pageViewsDaily' => ['Page views per day, last 30 days', 'Day'],
                         'visitorRequestsWeekly' => ['Visitor requests per week, last 12 weeks', 'Week of'],
