@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SignupController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\ManagementController;
 use App\Http\Controllers\ResourceController;
@@ -122,7 +123,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Users who must use 2FA (Platform Admins, holders of a Role that
         // requires it) are sent to the profile until it is on.
         Route::middleware('two-factor')->group(function () {
-            Route::view('/dashboard', 'dashboard.index')->name('dashboard');
+            Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
             // Admin dashboard: Platform Admins only. Pages use layout/admin.blade.php.
             Route::middleware('platform-admin')->prefix('dashboard')->name('admin.')->group(function () {

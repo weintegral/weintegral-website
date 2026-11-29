@@ -1,8 +1,19 @@
 <?php
 
+use App\Exceptions\Handler;
+use App\Http\Kernel;
+use App\Http\Middleware\CountPageView;
+use App\Http\Middleware\EndRevokedSessions;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Contracts\Mail\Factory;
+use Illuminate\Contracts\Mail\MailQueue;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Mail\Mailer;
+use Illuminate\Mail\MailManager;
+use Illuminate\Mail\MailServiceProvider;
 use Sentry\Laravel\Integration;
 
 /*
@@ -16,7 +27,7 @@ use Sentry\Laravel\Integration;
 |
 */
 
-$app =  Application::configure(basePath: $_ENV['APP_BASE_PATH'] ?? dirname(__DIR__))
+$app = Application::configure(basePath: $_ENV['APP_BASE_PATH'] ?? dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
@@ -27,11 +38,12 @@ $app =  Application::configure(basePath: $_ENV['APP_BASE_PATH'] ?? dirname(__DIR
         // middleware is added here. Ends sessions revoked by deactivation,
         // before any `auth` middleware decides who is signed in.
         $middleware->web(append: [
-            \App\Http\Middleware\EndRevokedSessions::class,
+            EndRevokedSessions::class,
+            CountPageView::class,
         ]);
         $middleware->prependToPriorityList(
-            before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
-            prepend: \App\Http\Middleware\EndRevokedSessions::class,
+            before: AuthenticatesRequests::class,
+            prepend: EndRevokedSessions::class,
         );
     })
     ->withExceptions(function (Exceptions $exceptions) {
@@ -53,7 +65,7 @@ $app =  Application::configure(basePath: $_ENV['APP_BASE_PATH'] ?? dirname(__DIR
 
 $app->singleton(
     Illuminate\Contracts\Http\Kernel::class,
-    App\Http\Kernel::class
+    Kernel::class
 );
 
 $app->singleton(
@@ -62,16 +74,16 @@ $app->singleton(
 );
 
 $app->singleton(
-    Illuminate\Contracts\Debug\ExceptionHandler::class,
-    App\Exceptions\Handler::class
+    ExceptionHandler::class,
+    Handler::class
 );
 
-$app->register(Illuminate\Mail\MailServiceProvider::class);
-$app->alias('mail.manager', Illuminate\Mail\MailManager::class);
-$app->alias('mail.manager', Illuminate\Contracts\Mail\Factory::class);
-$app->alias('mailer', Illuminate\Mail\Mailer::class);
+$app->register(MailServiceProvider::class);
+$app->alias('mail.manager', MailManager::class);
+$app->alias('mail.manager', Factory::class);
+$app->alias('mailer', Mailer::class);
 $app->alias('mailer', Illuminate\Contracts\Mail\Mailer::class);
-$app->alias('mailer', Illuminate\Contracts\Mail\MailQueue::class);
+$app->alias('mailer', MailQueue::class);
 
 /*
 |--------------------------------------------------------------------------

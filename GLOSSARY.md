@@ -65,3 +65,11 @@ _Avoid_: Profit, revenue share
 **Consultant payout**:
 What WeIntegral owes the **Consultant** for one **Workbook entry**: the **Vendor amount** minus the **Margin**.
 _Avoid_: Salary, wage
+
+**Visitor request**:
+A message someone sends through the site's contact form. It moves through Active, In progress, Resolved and Archived.
+_Avoid_: Form request, lead
+
+**Page view**:
+One visit to a public page of the site by a person, not a bot. Signed-in pages are not counted.
+_Avoid_: Web request, hit

@@ -28,6 +28,10 @@
             ['label' => 'Vendors', 'route' => 'workbook.vendors.index', 'active' => 'workbook.vendors.*', 'show' => $user?->can('workbook.manage')],
             ['label' => 'Margin rate', 'route' => 'workbook.margin-rate.edit', 'active' => 'workbook.margin-rate.*', 'show' => $isPlatformAdmin],
         ],
+        ' ' => [
+            ['label' => 'Profile', 'route' => 'profile', 'active' => 'profile', 'show' => (bool) $user],
+            ['label' => 'Log out', 'route' => 'logout', 'active' => null, 'show' => (bool) $user, 'post' => true],
+        ],
     ])
         ->map(fn (array $items) => array_values(array_filter($items, fn (array $item) => $item['show'])))
         ->filter();
@@ -41,18 +45,25 @@
                     <div class="space-y-4 lg:space-y-6">
                         @foreach($adminNav as $group => $items)
                             <div>
-                                @if($group !== '')
+                                @if(trim($group) !== '')
                                     <p class="mb-2 px-3 text-[11.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{{ $group }}</p>
                                 @endif
                                 <ul class="flex flex-wrap gap-1 lg:flex-col">
                                     @foreach($items as $item)
-                                        @php($current = request()->routeIs($item['active']))
+                                        @php($current = $item['active'] && request()->routeIs($item['active']))
                                         <li>
+                                            @if($item['post'] ?? false)
+                                                <form method="POST" action="{{ route($item['route']) }}">
+                                                    @csrf
+                                                    <button type="submit" class="block w-full rounded-lg px-3 py-1.5 text-left text-[13.5px] font-medium whitespace-nowrap text-foreground hover:bg-warm-hover">{{ $item['label'] }}</button>
+                                                </form>
+                                            @else
                                             <a href="{{ route($item['route']) }}"
                                                @if($current) aria-current="page" @endif
                                                class="block rounded-lg px-3 py-1.5 text-[13.5px] font-medium whitespace-nowrap {{ $current ? 'bg-sage text-white' : 'text-foreground hover:bg-warm-hover' }}">
                                                 {{ $item['label'] }}
                                             </a>
+                                            @endif
                                         </li>
                                     @endforeach
                                 </ul>

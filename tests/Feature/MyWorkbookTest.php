@@ -115,8 +115,8 @@ class MyWorkbookTest extends TestCase
 
         $this->actingAs($jane)->get('/dashboard/workbook/mine')
             ->assertSee('Acme Corp')
-            ->assertDontSee('method="POST"', false) // the only form is the GET date-range filter
-            ->assertDontSee('name="_token"', false)
+            ->assertDontSee('action="'.route('workbook.entries.store').'"', false) // the sidebar's Log out is the only POST form
+            ->assertDontSee('name="_method"', false)
             ->assertDontSee('Add entry')
             ->assertDontSee('Edit')
             ->assertDontSee('Delete');
