@@ -51,6 +51,25 @@ class PageViews
     }
 
     /**
+     * Page views per day over the last $days days, oldest first, with a zero
+     * for each day nobody visited.
+     *
+     * @return array<string, int> date (Y-m-d) => views
+     */
+    public function dailyFor(int $days): array
+    {
+        $start = Carbon::today()->subDays($days - 1);
+        $counts = DB::table('page_views')->where('date', '>=', $start->toDateString())->pluck('views', 'date');
+
+        $series = [];
+        for ($day = $start->copy(); $day->lte(Carbon::today()); $day->addDay()) {
+            $series[$day->toDateString()] = (int) ($counts[$day->toDateString()] ?? 0);
+        }
+
+        return $series;
+    }
+
+    /**
      * Page views over the last $days days, today included.
      */
     public function lastDays(int $days): int

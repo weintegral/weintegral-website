@@ -14,6 +14,7 @@ const islands: Record<string, Loader> = {
     MobileNav: () => import("./islands/mobile-nav"),
     ContactForm: () => import("./islands/contact-form"),
     DataTable: () => import("./islands/data-table"),
+    DashboardCharts: () => import("./islands/dashboard-charts"),
 };
 
 function mount(el: HTMLElement) {
