@@ -46,6 +46,7 @@
             <ul class="flex gap-5">
                 <li><a class="hover:text-sage" href="/terms-of-service">Terms of service</a></li>
                 <li><a class="hover:text-sage" href="/privacy-policy">Privacy policy</a></li>
+                <li><a class="hover:text-sage" href="/login">Login</a></li>
             </ul>
         </div>
     </div>

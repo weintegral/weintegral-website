@@ -1,0 +1,24 @@
+@extends('layout.main')
+
+@section('title', 'Dashboard')
+
+@section('content')
+    <x-auth-card title="Dashboard" lede="Signed in as {{ auth()->user()->name }}.">
+        @if(auth()->user()->is_platform_admin)
+            <p class="text-[14.5px] text-foreground">You're a Platform Admin.</p>
+            <ul class="mt-3 space-y-1 text-[14.5px]">
+                <li><a href="{{ route('admin.signups.index') }}" class="font-medium text-sage hover:underline">Pending Signups</a></li>
+                <li><a href="{{ route('admin.users.index') }}" class="font-medium text-sage hover:underline">Users</a></li>
+                <li><a href="{{ route('admin.roles.index') }}" class="font-medium text-sage hover:underline">Roles</a></li>
+                <li><a href="{{ route('admin.permissions.index') }}" class="font-medium text-sage hover:underline">Permissions</a></li>
+                <li><a href="{{ route('admin.activity.index') }}" class="font-medium text-sage hover:underline">Activity log</a></li>
+            </ul>
+        @else
+            <p class="text-[14.5px] text-foreground">No tools are assigned to you yet. A Platform Admin assigns them when you need them.</p>
+        @endif
+        <div class="mt-6 flex items-center gap-3">
+            <x-button :href="route('profile')" variant="outline">Profile</x-button>
+            <x-logout-button/>
+        </div>
+    </x-auth-card>
+@endsection

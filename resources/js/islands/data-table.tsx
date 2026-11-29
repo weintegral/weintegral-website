@@ -37,8 +37,10 @@ type Row = Record<string, Primitive>;
 type Column = {
     key: string;
     label: string;
-    type?: "text" | "strong" | "link" | "email" | "bool" | "tags";
+    type?: "text" | "strong" | "link" | "email" | "bool" | "tags" | "action";
     width?: string;
+    /** Link text for an "action" column (a same-site link, such as a review page). */
+    text?: string;
 };
 
 function Cell({ col, value }: { col: Column; value: Primitive }) {
@@ -58,6 +60,12 @@ function Cell({ col, value }: { col: Column; value: Primitive }) {
             ) : (
                 <span className="text-muted-foreground">None</span>
             );
+        case "action":
+            return value ? (
+                <a href={String(value)} className="font-medium text-sage hover:text-sage-hover hover:underline">
+                    {col.text ?? "Open"}
+                </a>
+            ) : null;
         case "email":
             return (
                 <a href={`mailto:${String(value)}`} className="text-sage hover:underline">
@@ -124,7 +132,7 @@ export default function DataTable({
                 id: c.key,
                 accessorFn: (r: Row) => (c.type === "bool" ? (r[c.key] ? 1 : 0) : (r[c.key] ?? "")),
                 header: c.label,
-                enableSorting: c.type !== "link" && c.type !== "tags",
+                enableSorting: c.type !== "link" && c.type !== "tags" && c.type !== "action",
                 cell: (info) => <Cell col={c} value={info.row.original[c.key]} />,
                 meta: { width: c.width },
             })),

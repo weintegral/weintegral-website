@@ -1,0 +1,58 @@
+{{--
+    Admin dashboard shell for Platform Admin pages. Pages @extends('layout.admin'),
+    set @section('title'), optionally @section('lede'), and put their body in
+    @section('admin-content'). Add each new admin section to $adminNav below.
+--}}
+@extends('layout.main')
+
+@php
+    $adminNav = [
+        ['label' => 'Pending Signups', 'route' => 'admin.signups.index', 'active' => 'admin.signups.*'],
+        ['label' => 'Users', 'route' => 'admin.users.index', 'active' => 'admin.users.*'],
+        ['label' => 'Roles', 'route' => 'admin.roles.index', 'active' => 'admin.roles.*'],
+        ['label' => 'Permissions', 'route' => 'admin.permissions.index', 'active' => 'admin.permissions.*'],
+        ['label' => 'Activity log', 'route' => 'admin.activity.index', 'active' => 'admin.activity.*'],
+    ];
+@endphp
+
+@section('content')
+    <section class="border-b border-border">
+        <div class="container-site pt-10 pb-8 sm:pt-14">
+            <nav aria-label="Breadcrumb">
+                <ol class="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
+                    <li><a href="{{ route('dashboard') }}" class="hover:text-sage">Dashboard</a></li>
+                    <li aria-hidden="true" class="text-warm-border">/</li>
+                    <li><span aria-current="page" class="text-foreground">@yield('title')</span></li>
+                </ol>
+            </nav>
+            <h1 class="mt-4 text-title">@yield('title')</h1>
+            @hasSection('lede')
+                <p class="mt-3 max-w-[60ch] text-lede">@yield('lede')</p>
+            @endif
+
+            <nav aria-label="Admin sections" class="mt-8 flex flex-wrap gap-2">
+                @foreach($adminNav as $item)
+                    @php($current = request()->routeIs($item['active']))
+                    <a href="{{ route($item['route']) }}"
+                       @if($current) aria-current="page" @endif
+                       class="rounded-lg px-3 py-1.5 text-[13.5px] font-medium {{ $current ? 'bg-sage text-white' : 'border border-border bg-surface text-foreground hover:bg-warm-hover' }}">
+                        {{ $item['label'] }}
+                    </a>
+                @endforeach
+            </nav>
+        </div>
+    </section>
+
+    <section class="py-10 sm:py-14">
+        <div class="container-site">
+            @if(session('status'))
+                <p role="status" class="mb-6 rounded-lg border border-border bg-muted px-4 py-3 text-[14px] text-foreground">{{ session('status') }}</p>
+            @endif
+            @if($errors->any())
+                <p role="alert" class="mb-6 rounded-lg border border-border bg-muted px-4 py-3 text-[14px] text-foreground">{{ $errors->first() }}</p>
+            @endif
+
+            @yield('admin-content')
+        </div>
+    </section>
+@endsection
