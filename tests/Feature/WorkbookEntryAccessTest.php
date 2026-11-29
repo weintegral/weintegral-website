@@ -86,6 +86,24 @@ class WorkbookEntryAccessTest extends TestCase
             ]);
     }
 
+    public function test_changing_the_consultant_to_another_user_with_the_same_name_is_saved_and_logged(): void
+    {
+        $firstJane = $this->userIn('approved', ['name' => 'Jane Doe']);
+        $secondJane = $this->userIn('approved', ['name' => 'Jane Doe']);
+        $acme = $this->addVendor('Acme Corp');
+        $entryId = $this->addEntry($firstJane->id, $acme, '1000.00');
+
+        $this->actingAs($this->admin)
+            ->put("/dashboard/workbook/{$entryId}", $this->entryInput($secondJane->id, $acme))
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin)->get("/dashboard/workbook/{$entryId}/edit")
+            ->assertSee('<option value="'.$secondJane->id.'" selected', false);
+        $this->assertDatabaseCount('activity_log', 3);
+        $this->actingAs($this->admin)->get('/dashboard/activity')
+            ->assertSeeInOrder(['Ada Admin', 'Workbook entry edited', 'Jane Doe / Acme Corp']);
+    }
+
     public function test_an_edit_is_validated_like_a_new_entry(): void
     {
         $jane = $this->userIn('approved');

@@ -121,8 +121,8 @@ class Workbook
 
         $changes = [];
         foreach ($this->editableFields($entry) as $field => $to) {
-            if ($before[$field] !== $to) {
-                $changes[$field] = ['from' => $before[$field], 'to' => $to];
+            if ($before[$field]['key'] !== $to['key']) {
+                $changes[$field] = ['from' => $before[$field]['shown'], 'to' => $to['shown']];
             }
         }
         if ($changes === []) {
@@ -212,18 +212,24 @@ class Workbook
     }
 
     /**
-     * The fields an edit can change, as the activity log shows them.
+     * The fields an edit can change. Each is compared by its key (the
+     * Consultant's and Vendor's ids, so two Users with the same name stay
+     * distinct) and logged as shown.
      *
-     * @return array<string, string>
+     * @return array<string, array{key: int|string, shown: string}>
      */
     private function editableFields(WorkbookEntry $entry): array
     {
+        $startDate = $entry->start_date->toDateString();
+        $endDate = $entry->end_date->toDateString();
+        $vendorAmount = Money::format($entry->vendor_amount_cents);
+
         return [
-            'consultant' => $entry->consultant->name,
-            'vendor' => $entry->vendor->name,
-            'start_date' => $entry->start_date->toDateString(),
-            'end_date' => $entry->end_date->toDateString(),
-            'vendor_amount' => Money::format($entry->vendor_amount_cents),
+            'consultant' => ['key' => (int) $entry->consultant_id, 'shown' => $entry->consultant->name],
+            'vendor' => ['key' => (int) $entry->vendor_id, 'shown' => $entry->vendor->name],
+            'start_date' => ['key' => $startDate, 'shown' => $startDate],
+            'end_date' => ['key' => $endDate, 'shown' => $endDate],
+            'vendor_amount' => ['key' => $vendorAmount, 'shown' => $vendorAmount],
         ];
     }
 }
