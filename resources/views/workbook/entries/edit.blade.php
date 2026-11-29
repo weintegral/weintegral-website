@@ -1,20 +1,15 @@
 @extends('layout.admin')
 
-@php($split = $entry->split())
-
 @section('title', 'Workbook entry')
 @section('lede', $entry->describe())
 
 @section('admin-content')
     <dl class="grid max-w-xl gap-x-6 gap-y-3 text-[14.5px] sm:grid-cols-2">
-        @foreach(array_filter([
-            'Vendor amount' => \App\Support\Money::format($split->vendorAmount),
-            'Margin' => auth()->user()->can('workbook.view_revenue') ? \App\Support\Money::format($split->margin) : null,
-            'Consultant payout' => \App\Support\Money::format($split->consultantPayout),
-        ]) as $label => $value)
+        @foreach(\App\Enums\WorkbookColumn::visibleTo(auth()->user()) as $column)
+            @continue(! $column->isAmount())
             <div>
-                <dt class="text-[13px] text-muted-foreground">{{ $label }}</dt>
-                <dd class="font-medium text-foreground">{{ $value }}</dd>
+                <dt class="text-[13px] text-muted-foreground">{{ $column->label() }}</dt>
+                <dd class="font-medium text-foreground">{{ $column->cell($entry) }}</dd>
             </div>
         @endforeach
     </dl>
@@ -26,7 +21,7 @@
                 @csrf
                 @method('PUT')
                 @include('workbook.entries.fields')
-                @if(! auth()->user()->is_platform_admin && auth()->user()->can('workbook.view_revenue'))
+                @if(! auth()->user()->is_platform_admin && \App\Enums\WorkbookColumn::marginIsVisibleTo(auth()->user()))
                     <p class="text-[13px] text-muted-foreground">This entry's Margin rate is {{ \App\Support\MarginRate::display($entry->margin_rate) }}%. Margin and Consultant payout are worked out from it.</p>
                 @endif
                 <x-button type="submit">Save entry</x-button>

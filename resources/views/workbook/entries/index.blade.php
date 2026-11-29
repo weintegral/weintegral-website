@@ -16,14 +16,14 @@
                 <form method="POST" action="{{ route('workbook.entries.store') }}" class="mt-6 space-y-5">
                     @csrf
                     @include('workbook.entries.fields')
-                    @can('workbook.view_revenue')
+                    @if(\App\Enums\WorkbookColumn::marginIsVisibleTo(auth()->user()))
                         <p class="text-[13px] text-muted-foreground">
                             The Margin rate is {{ \App\Support\MarginRate::display($marginRate) }}%. Margin and Consultant payout are worked out from it.
                             @if(auth()->user()->is_platform_admin)
                                 <a href="{{ route('workbook.margin-rate.edit') }}" class="font-medium text-sage hover:underline">Change the default</a>
                             @endif
                         </p>
-                    @endcan
+                    @endif
                     <x-button type="submit">Add entry</x-button>
                 </form>
             @endif

@@ -23,28 +23,23 @@ enum WorkbookColumn: string
     case ConsultantPayout = 'consultant_payout';
 
     /**
-     * Every column, in table order: the Platform Admin's full view.
-     *
-     * @return list<self>
-     */
-    public static function all(): array
-    {
-        return self::cases();
-    }
-
-    /**
-     * The columns this User may see, in table order: every column with
-     * workbook.view_revenue (Platform Admins always), otherwise all but Margin.
+     * The columns this User may see, in table order: every column, less
+     * Margin for those who may not see it.
      *
      * @return list<self>
      */
     public static function visibleTo(User $user): array
     {
-        if ($user->can('workbook.view_revenue')) {
-            return self::all();
-        }
+        return array_values(array_filter(self::cases(), fn (self $column) => $column !== self::Margin || self::marginIsVisibleTo($user)));
+    }
 
-        return array_values(array_filter(self::all(), fn (self $column) => $column !== self::Margin));
+    /**
+     * The one rule for who sees Margin, in tables and on the entry page:
+     * holders of workbook.view_revenue, and Platform Admins always.
+     */
+    public static function marginIsVisibleTo(User $user): bool
+    {
+        return $user->can('workbook.view_revenue');
     }
 
     public function label(): string

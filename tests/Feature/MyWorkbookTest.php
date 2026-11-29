@@ -188,6 +188,11 @@ class MyWorkbookTest extends TestCase
             ->assertSee('No tools are assigned to you yet');
     }
 
+    public function test_the_dashboard_links_to_my_workbook_for_platform_admins(): void
+    {
+        $this->actingAs($this->admin)->get('/dashboard')->assertSee(route('workbook.mine'));
+    }
+
     private function userIn(?string $status, array $attributes = []): User
     {
         $user = User::factory()->create($attributes);
