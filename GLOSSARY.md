@@ -40,3 +40,28 @@ _Avoid_: Registration (when you mean the approved account)
 
 **Account lifecycle**:
 The states a **User** passes through: **Pending** (email verified, awaiting a **Platform Admin**), **Approved**, **Rejected**, and **Deactivated** (previously Approved, access withdrawn). Only Approved users can reach anything gated.
+
+**Vendor**:
+A company that pays WeIntegral for a **Consultant**'s work. Not necessarily a **Client**.
+_Avoid_: Client (when you mean the payer of a Consultant's work)
+
+**Workbook**:
+The ledger of what **Vendors** pay WeIntegral for **Consultants**' work, and how each payment splits between WeIntegral and the Consultant.
+
+**Workbook entry**:
+One row of the **Workbook**: one **Consultant**'s work for one **Vendor** over one period (start date to end date), with the **Vendor amount**, the **Margin rate** applied, and the resulting **Margin** and **Consultant payout**.
+
+**Vendor amount**:
+What the **Vendor** pays WeIntegral for one **Workbook entry**. Always equals **Margin** plus **Consultant payout**.
+
+**Margin rate**:
+The percentage of a **Vendor amount** WeIntegral keeps. A **Platform Admin** sets the default (20% to start); each **Workbook entry** keeps the rate it was created with unless a Platform Admin changes that entry.
+_Avoid_: Commission, cut
+
+**Margin**:
+WeIntegral's share of a **Vendor amount**: the Vendor amount times the **Margin rate**. This is WeIntegral's revenue from the Workbook.
+_Avoid_: Profit, revenue share
+
+**Consultant payout**:
+What WeIntegral owes the **Consultant** for one **Workbook entry**: the **Vendor amount** minus the **Margin**.
+_Avoid_: Salary, wage
