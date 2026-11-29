@@ -3,8 +3,8 @@
 namespace App\Enums;
 
 /**
- * The kinds of access change the activity log records. Add a case for each
- * new domain operation in App\Services\AccessControl.
+ * The kinds of change the activity log records. Add a case for each new
+ * domain operation in App\Services\AccessControl or App\Services\Workbook.
  */
 enum ActivityAction: string
 {
@@ -25,6 +25,13 @@ enum ActivityAction: string
     case RolePermissionsChanged = 'role.permissions_changed';
     case RoleDeleted = 'role.deleted';
     case UserRolesChanged = 'user.roles_changed';
+    case VendorAdded = 'vendor.added';
+    case VendorRenamed = 'vendor.renamed';
+    case WorkbookEntryAdded = 'workbook_entry.added';
+    case WorkbookEntryUpdated = 'workbook_entry.updated';
+    case WorkbookEntryDeleted = 'workbook_entry.deleted';
+    case DefaultMarginRateChanged = 'setting.default_margin_rate_changed';
+    case WorkbookEntryMarginRateChanged = 'workbook_entry.margin_rate_changed';
 
     public function label(): string
     {
@@ -46,6 +53,13 @@ enum ActivityAction: string
             self::RolePermissionsChanged => 'Role Permissions changed',
             self::RoleDeleted => 'Role deleted',
             self::UserRolesChanged => 'Roles changed',
+            self::VendorAdded => 'Vendor added',
+            self::VendorRenamed => 'Vendor renamed',
+            self::WorkbookEntryAdded => 'Workbook entry added',
+            self::WorkbookEntryUpdated => 'Workbook entry edited',
+            self::WorkbookEntryDeleted => 'Workbook entry deleted',
+            self::DefaultMarginRateChanged => 'Default Margin rate changed',
+            self::WorkbookEntryMarginRateChanged => 'Margin rate changed',
         };
     }
 }

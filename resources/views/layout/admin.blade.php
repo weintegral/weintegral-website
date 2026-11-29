@@ -1,17 +1,22 @@
 {{--
-    Admin dashboard shell for Platform Admin pages. Pages @extends('layout.admin'),
-    set @section('title'), optionally @section('lede'), and put their body in
-    @section('admin-content'). Add each new admin section to $adminNav below.
+    Dashboard shell for Platform Admin pages and for mixed-audience pages such
+    as the Workbook's. Pages @extends('layout.admin'), set @section('title'),
+    optionally @section('lede'), and put their body in @section('admin-content').
+    Add each new admin section to $adminNav below. The section nav shows to
+    Platform Admins only, so other Users never see links they can't open.
 --}}
 @extends('layout.main')
 
 @php
-    $adminNav = [
+    $adminNav = ! auth()->user()?->is_platform_admin ? [] : [
         ['label' => 'Pending Signups', 'route' => 'admin.signups.index', 'active' => 'admin.signups.*'],
         ['label' => 'Users', 'route' => 'admin.users.index', 'active' => 'admin.users.*'],
         ['label' => 'Roles', 'route' => 'admin.roles.index', 'active' => 'admin.roles.*'],
         ['label' => 'Permissions', 'route' => 'admin.permissions.index', 'active' => 'admin.permissions.*'],
         ['label' => 'Activity log', 'route' => 'admin.activity.index', 'active' => 'admin.activity.*'],
+        ['label' => 'Workbook', 'route' => 'workbook.entries.index', 'active' => 'workbook.entries.*'],
+        ['label' => 'Vendors', 'route' => 'workbook.vendors.index', 'active' => 'workbook.vendors.*'],
+        ['label' => 'Margin rate', 'route' => 'workbook.margin-rate.edit', 'active' => 'workbook.margin-rate.*'],
     ];
 @endphp
 
@@ -30,16 +35,18 @@
                 <p class="mt-3 max-w-[60ch] text-lede">@yield('lede')</p>
             @endif
 
-            <nav aria-label="Admin sections" class="mt-8 flex flex-wrap gap-2">
-                @foreach($adminNav as $item)
-                    @php($current = request()->routeIs($item['active']))
-                    <a href="{{ route($item['route']) }}"
-                       @if($current) aria-current="page" @endif
-                       class="rounded-lg px-3 py-1.5 text-[13.5px] font-medium {{ $current ? 'bg-sage text-white' : 'border border-border bg-surface text-foreground hover:bg-warm-hover' }}">
-                        {{ $item['label'] }}
-                    </a>
-                @endforeach
-            </nav>
+            @if($adminNav)
+                <nav aria-label="Admin sections" class="mt-8 flex flex-wrap gap-2">
+                    @foreach($adminNav as $item)
+                        @php($current = request()->routeIs($item['active']))
+                        <a href="{{ route($item['route']) }}"
+                           @if($current) aria-current="page" @endif
+                           class="rounded-lg px-3 py-1.5 text-[13.5px] font-medium {{ $current ? 'bg-sage text-white' : 'border border-border bg-surface text-foreground hover:bg-warm-hover' }}">
+                            {{ $item['label'] }}
+                        </a>
+                    @endforeach
+                </nav>
+            @endif
         </div>
     </section>
 

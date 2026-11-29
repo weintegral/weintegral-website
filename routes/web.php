@@ -11,6 +11,11 @@ use App\Http\Controllers\HomePageController;
 use App\Http\Controllers\ManagementController;
 use App\Http\Controllers\ResourceController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\Workbook\DefaultMarginRateController;
+use App\Http\Controllers\Workbook\EntryMarginRateController;
+use App\Http\Controllers\Workbook\MyWorkbookController;
+use App\Http\Controllers\Workbook\VendorController;
+use App\Http\Controllers\Workbook\WorkbookEntryController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -140,6 +145,33 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::put('/roles/{role}/permissions', [RoleController::class, 'updatePermissions'])->name('roles.permissions');
 
                 Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity.index');
+            });
+
+            // Workbook: mixed audience, so access is per route by Permission.
+            // Platform Admins pass every check through the Gate `before` hook.
+            Route::prefix('dashboard')->name('workbook.')->group(function () {
+                Route::middleware('can:workbook.manage')->group(function () {
+                    Route::resource('vendors', VendorController::class)->only(['index', 'store', 'show', 'update']);
+                });
+
+                // My Workbook: a Consultant's own entries. Registered before any
+                // /workbook/{entry} route so "mine" isn't taken for an entry.
+                Route::get('/workbook/mine', MyWorkbookController::class)->middleware('can:workbook.view_own')->name('mine');
+
+                // Workbook entries. Opening the Workbook and an entry's page needs
+                // workbook.manage or workbook.delete (checked in the controller).
+                Route::get('/workbook', [WorkbookEntryController::class, 'index'])->name('entries.index');
+                Route::post('/workbook', [WorkbookEntryController::class, 'store'])->middleware('can:workbook.manage')->name('entries.store');
+                Route::get('/workbook/{entry}/edit', [WorkbookEntryController::class, 'edit'])->whereNumber('entry')->name('entries.edit');
+                Route::put('/workbook/{entry}', [WorkbookEntryController::class, 'update'])->whereNumber('entry')->middleware('can:workbook.manage')->name('entries.update');
+                Route::delete('/workbook/{entry}', [WorkbookEntryController::class, 'destroy'])->whereNumber('entry')->middleware('can:workbook.delete')->name('entries.destroy');
+
+                // Margin rates: Platform Admin only, always.
+                Route::middleware('platform-admin')->group(function () {
+                    Route::get('/margin-rate', [DefaultMarginRateController::class, 'edit'])->name('margin-rate.edit');
+                    Route::put('/margin-rate', [DefaultMarginRateController::class, 'update'])->name('margin-rate.update');
+                    Route::put('/workbook/{entry}/margin-rate', [EntryMarginRateController::class, 'update'])->name('entries.margin-rate');
+                });
             });
         });
     });

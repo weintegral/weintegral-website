@@ -214,12 +214,11 @@ class PermissionManagementTest extends TestCase
         ]);
     }
 
-    public function test_a_fresh_install_has_no_permissions_and_no_key_is_in_use(): void
+    public function test_a_fresh_install_has_no_permissions(): void
     {
         $this->seed();
 
         $this->assertDatabaseCount('permissions', 0);
-        $this->assertSame([], config('permissions.in_use'));
         $this->actingAs($this->platformAdmin())->get('/dashboard/permissions')
             ->assertOk()
             ->assertSee('There are no Permissions yet.');

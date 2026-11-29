@@ -79,6 +79,14 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Approved Users: those who can sign in and be a Workbook entry's Consultant.
+     */
+    public function scopeApproved(Builder $query): void
+    {
+        $query->where('status', AccountStatus::Approved);
+    }
+
+    /**
      * The Roles this User holds. Assigned only through App\Services\AccessControl.
      */
     public function roles(): BelongsToMany
