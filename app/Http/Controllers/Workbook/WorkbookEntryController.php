@@ -10,6 +10,7 @@ use App\Models\Vendor;
 use App\Models\WorkbookEntry;
 use App\Services\Workbook;
 use App\Support\Money;
+use App\Support\WorkbookFilter;
 use App\Support\WorkbookTotals;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,17 +19,19 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * The full Workbook: the table of every Workbook entry with totals, and the
- * form to add one. Platform Admin only for now (route middleware). Every
+ * The full Workbook: the table of every Workbook entry with totals (filtered
+ * by App\Support\WorkbookFilter), and the form to add one. Platform Admin only for now (route middleware). Every
  * change goes through the Workbook service.
  */
 class WorkbookEntryController extends Controller
 {
-    public function index(Workbook $workbook): View
+    public function index(Request $request, Workbook $workbook): View
     {
-        $entries = WorkbookEntry::query()->with(['consultant', 'vendor'])->inWorkbookOrder()->get();
+        $filter = WorkbookFilter::fromRequest($request);
+        $entries = $filter->apply(WorkbookEntry::query())->with(['consultant', 'vendor'])->inWorkbookOrder()->get();
 
         return view('workbook.entries.index', [
+            'filter' => $filter,
             'entries' => $entries,
             'columns' => WorkbookColumn::all(),
             'totals' => WorkbookTotals::of($entries),

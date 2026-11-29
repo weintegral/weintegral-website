@@ -58,6 +58,17 @@ class WorkbookEntry extends Model
     }
 
     /**
+     * Entries whose period overlaps the range from..to (Y-m-d, both
+     * inclusive). Either end may be null for an open-ended range.
+     */
+    public function scopeOverlapping(Builder $query, ?string $from, ?string $to): void
+    {
+        $query
+            ->when($from, fn (Builder $query, string $from) => $query->whereDate('end_date', '>=', $from))
+            ->when($to, fn (Builder $query, string $to) => $query->whereDate('start_date', '<=', $to));
+    }
+
+    /**
      * Newest period first, then newest entry first.
      */
     public function scopeInWorkbookOrder(Builder $query): void

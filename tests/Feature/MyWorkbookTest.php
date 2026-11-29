@@ -48,6 +48,50 @@ class MyWorkbookTest extends TestCase
             ->assertDontSee('2026-03-01');
     }
 
+    public function test_a_consultant_filters_their_entries_by_date_range_and_the_total_follows(): void
+    {
+        $jane = $this->userWithPermissions(['workbook.view_own'], ['name' => 'Jane Doe']);
+        $acme = $this->addVendor('Acme Corp');
+
+        // Payouts $80.00, $40.00 and $8.00 at 20%.
+        $this->addEntry($jane->id, $acme, '100.00', ['start_date' => '2026-01-01', 'end_date' => '2026-01-31']);
+        $this->addEntry($jane->id, $acme, '50.00', ['start_date' => '2026-01-25', 'end_date' => '2026-02-10']);
+        $this->addEntry($jane->id, $acme, '10.00', ['start_date' => '2026-03-01', 'end_date' => '2026-03-31']);
+
+        $this->actingAs($jane)->get('/dashboard/workbook/mine?from=2026-02-01&to=2026-02-28')
+            ->assertOk()
+            ->assertSee('<form method="GET" action="'.route('workbook.mine').'"', false)
+            ->assertSee('value="2026-02-01"', false)
+            ->assertDontSee('name="consultant"', false)
+            ->assertDontSee('name="vendor"', false)
+            ->assertDontSee('$80.00')
+            ->assertDontSee('$8.00')
+            ->assertSeeInOrder(['Total', '$40.00']);
+
+        $this->actingAs($jane)->get('/dashboard/workbook/mine?from=2027-01-01')
+            ->assertSee('You have no Workbook entries in this date range.');
+    }
+
+    public function test_a_consultant_cannot_widen_the_filter_to_other_consultants(): void
+    {
+        $jane = $this->userWithPermissions(['workbook.view_own'], ['name' => 'Jane Doe']);
+        $sam = $this->userIn('approved', ['name' => 'Sam Roe']);
+        $acme = $this->addVendor('Acme Corp');
+        $globex = $this->addVendor('Globex');
+
+        $this->addEntry($jane->id, $acme, '100.00');
+        $this->addEntry($sam->id, $globex, '500.00');
+
+        foreach (["consultant={$sam->id}", "consultant={$sam->id}&vendor={$globex}", "consultant_id={$sam->id}", "vendor={$globex}"] as $query) {
+            $this->actingAs($jane)->get("/dashboard/workbook/mine?{$query}")
+                ->assertOk()
+                ->assertDontSee('Sam Roe')
+                ->assertDontSee('Globex')
+                ->assertDontSee('$400.00')
+                ->assertSee('$80.00');
+        }
+    }
+
     public function test_vendor_amount_margin_and_margin_rate_never_appear(): void
     {
         $jane = $this->userWithPermissions(['workbook.view_own'], ['name' => 'Jane Doe']);
@@ -71,7 +115,8 @@ class MyWorkbookTest extends TestCase
 
         $this->actingAs($jane)->get('/dashboard/workbook/mine')
             ->assertSee('Acme Corp')
-            ->assertDontSee('<form', false)
+            ->assertDontSee('method="POST"', false) // the only form is the GET date-range filter
+            ->assertDontSee('name="_token"', false)
             ->assertDontSee('Add entry')
             ->assertDontSee('Edit')
             ->assertDontSee('Delete');
